@@ -722,8 +722,8 @@
   {
     "file": "fold-dough",
     "frames": 6,
-    "source": "atlas-45.webp",
-    "catPixels": 36035,
+    "source": "fold-dough/poses.webp",
+    "catPixels": 38059,
     "front": true,
     "floor": false
   },
