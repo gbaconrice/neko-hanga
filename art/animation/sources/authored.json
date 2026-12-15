@@ -230,5 +230,13 @@
     "catPixels": 26088,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "boat",
+    "frames": 6,
+    "source": "boat/poses.webp",
+    "catPixels": 26679,
+    "front": false,
+    "floor": false
   }
 ]
