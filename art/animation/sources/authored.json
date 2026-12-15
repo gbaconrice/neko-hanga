@@ -294,5 +294,13 @@
     "catPixels": 14958,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "sphynx-bicycle",
+    "frames": 6,
+    "source": "sphynx-bicycle/poses.webp",
+    "catPixels": 21759,
+    "front": true,
+    "floor": false
   }
 ]

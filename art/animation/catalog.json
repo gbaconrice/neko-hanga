@@ -714,8 +714,8 @@
   {
     "file": "sphynx-bicycle",
     "frames": 6,
-    "source": "atlas-44.webp",
-    "catPixels": 20252,
+    "source": "sphynx-bicycle/poses.webp",
+    "catPixels": 21759,
     "front": true,
     "floor": false
   },
