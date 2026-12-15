@@ -174,5 +174,13 @@
     "catPixels": 28753,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "tuxedo-bench",
+    "frames": 6,
+    "source": "tuxedo-bench/poses.webp",
+    "catPixels": 26985,
+    "front": true,
+    "floor": true
   }
 ]
