@@ -95,12 +95,33 @@ async function main(){
  }
  await page.waitForTimeout(300);
  await page.screenshot({path:'/workspace/scratch/small-phone.png'});
+ // 8枚目でフィーバーの3枚をすべて完成。原本は絵本のために動かさない。
+ assert.equal(await page.evaluate(()=>window.__pz.state().fever),1);
+ assert.equal(await page.locator('.proofs').count(),0);
+ await solve();
+ await page.waitForSelector('#stampSlot.triptych .proofs');
+ assert(await page.locator('.proofs').evaluate(strip=>{
+  const g=strip.getContext('2d'),last=window.__pz.works().slice(-3);
+  return last.length===3&&last.every((v,i)=>{
+   const c=v.thumb;
+   if(!c||c.parentNode||!v.tags.includes('フィーバー'))return false;
+   const expected=c.getContext('2d').getImageData(0,0,96,96).data;
+   return g.getImageData(i*101,0,96,96).data.every((p,j)=>p===expected[j]);
+  });
+ }),'three earned copies in order, without moving originals');
+ const boxes=await page.evaluate(()=>['#paper','.proofs','.judge','#toast','#bPrint'].map(s=>{
+   const b=document.querySelector(s).getBoundingClientRect();return [b.top,b.bottom,b.left,b.right];
+ }));
+ const [artwork,proofs,stamp,note,button]=boxes;
+ assert(artwork[1]<=proofs[0]&&proofs[3]<stamp[2]&&Math.max(proofs[1],stamp[1])<note[0]&&note[1]<button[0],JSON.stringify(boxes));
+ await page.waitForFunction(()=>!window.__pz.state().busy);
+ assert.equal(await page.locator('.proofs,.triptych,.belowProofs').count(),0,'proofs and notice clear on next sheet');
  // A failed print is debounced and the final score is posted exactly once.
  await page.evaluate(()=>window.__pz.setLives(1));
  await page.click('#bPrint');await page.waitForFunction(()=>!window.__pz.state().running);
  await page.waitForFunction(()=>window.scoreMessages.length===1);
  assert.equal(await page.locator('#over.on').count(),1);
- await page.waitForFunction(()=>document.querySelector('#bookCount').textContent==='1 / 7');assert.equal(await page.locator('#bookCanvas').count(),1);
+ await page.waitForFunction(()=>document.querySelector('#bookCount').textContent==='1 / 8');assert.equal(await page.locator('#bookCanvas').count(),1);
  // The two new authored works must render in the actual result book, including
  // their Japanese caption and aria-label, rather than only decode as raw images.
  const newWorks=[['bobtail-dandelion','たんぽぽとくしゃみ'],['chartreux-stepping-stones','飛び石をたしかめて']];
@@ -126,7 +147,7 @@ async function main(){
  assert.equal(await page.evaluate(()=>window.scoreMessages.length),2,'one score per play');
  assert.equal(await page.locator('#bookPage').isVisible(),false,'empty book after retry');
  assert.deepEqual(errors,[]);
- console.log('PASS: standalone HTML, storage unavailable, all works and representative special palettes, pointer tap/help, reveal, 7 successes, all difficulty tiers, 3 embedded phone sizes, failure/retry/timeout, one score per play.');
+ console.log('PASS: standalone HTML, storage unavailable, all works and representative special palettes, pointer tap/help, reveal, 8 successes, all difficulty tiers, 3 embedded phone sizes, failure/retry/timeout, one score per play.');
  console.log('Artwork ink coverage:',art.min.toFixed(3),art.max.toFixed(3));
  await browser.close();
 }
