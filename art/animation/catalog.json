@@ -858,7 +858,7 @@
   {
     "file": "bobtail-follow",
     "frames": 6,
-    "source": "atlas-53.webp",
+    "source": "bobtail-follow/poses.webp",
     "catPixels": 27370,
     "front": false,
     "floor": false

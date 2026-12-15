@@ -342,5 +342,13 @@
     "catPixels": 35287,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "bobtail-follow",
+    "frames": 6,
+    "source": "bobtail-follow/poses.webp",
+    "catPixels": 27370,
+    "front": false,
+    "floor": false
   }
 ]
