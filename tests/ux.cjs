@@ -27,18 +27,30 @@ async function main(){
   const hint=()=>page.locator('#hint').textContent();
   // 最後の目盛りだけを残してタップ。ずらし直すと同じ紙の案内に戻る。
   const checkGuide=async help=>{
+   const matches=()=>page.locator('.kn.axisHit').count(),n=await page.locator('.kn').count();
+   assert.equal(await matches(),0,'a new sheet starts without ticks'+tag);
    const before=await hint(),b=await page.locator('.kn').first().boundingBox();
    await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice();c.v[0]--});
    const turn=right=>page.touchscreen.tap(b.x+b.width*(right ? .75 : .25),b.y+30);
    await turn(true);assert.equal(await hint(),'「刷る」を押しましょう');
+   assert.equal(await matches(),n<=4?n:0,'ticks on simple sheets only'+tag);
    await turn(false);assert.equal(await hint(),before,'keep the instruction after moving away');
+   assert.equal(await matches(),n<=4?n-1:0,'turning back clears just that mark'+tag);
+   assert.equal(await page.locator('.kn:first-child.axisHit').count(),0,'the moved knob is no longer marked'+tag);
    if(help)await page.click('#bHelp');else await turn(true);
+   assert.equal(await matches(),n<=4?n:0,'help and hand adjustment give the same ticks'+tag);
    assert.equal(await hint(),'「刷る」を押しましょう');
   };
   const noOld=t=>assert(!/注文|むだなし/.test(t),'orders and the neat bonus are gone: '+t);
 
   /* ---- 結果: ベストと同点のとき「あと0点」を出さない ---- */
-  await startWithCompanion(page);await end();
+  await startWithCompanion(page);await idle();
+  // 最初におたすけを使っても、合ったつまみに操作の見本を出さず、タイマーを始めない。
+  await page.evaluate(()=>{const random=Math.random;try{Math.random=()=>0;document.querySelector('#bHelp').click()}finally{Math.random=random}});
+  assert.equal(await page.locator('.kn:first-child.axisHit').count(),1);
+  assert.equal(await page.locator('.kn:not(.axisHit) .tip').count(),1);
+  assert.equal((await st()).waitTouch,true);
+  await end();
   assert.equal(await page.locator('#oCompare').textContent(),'');
   await page.click('#bRetry');await end();
   assert.equal(await page.locator('#oCompare').textContent(),'前回と同じ点','a tie with the best does not say 0 points to go'+tag);
@@ -51,6 +63,19 @@ async function main(){
   await idle();
   assert.equal(await hint(),'','no order line on a sheet without a guide'+tag);
   await checkGuide(false);
+  // 背の高い細幅端末では、高さだけでつまみを小さくすると4列目がはみ出す。
+  if(w===320){
+   for(const [width,height] of [[320,710],[360,740],[375,812],[384,800]]){
+    await page.setViewportSize({width,height});await run(100);
+    const boxes=await page.locator('.kn.axisHit').evaluateAll(els=>els.map(e=>{
+     const cell=e.getBoundingClientRect(),mark=getComputedStyle(e,'::after');
+     return {left:cell.left,right:cell.right-parseFloat(mark.right)+2,dial:e.querySelector('.dial').offsetWidth};
+    }));
+    assert.equal(boxes.length,4);
+    for(const b of boxes)assert(b.left>=0&&b.right<=width&&b.dial>=44,'all four dials and ticks fit '+width+' '+JSON.stringify(boxes));
+   }
+   await page.setViewportSize({width:w,height:h});await run(100);
+  }
   /* ---- おたすけは5枚刷るごとに1つ増える(上限3)。記念の加点は10枚ごと ---- */
   let s=await st();assert.equal(s.prints,4);assert.equal(s.helps,1);
   await good(1000);
@@ -78,6 +103,7 @@ async function main(){
   await run(2000);await idle();
   // 従来の下限(32/34/29/20秒)を割らず、重い紙は最速の操作の倍率+4秒まで延びる(詳しくは tests/timing.cjs)
   const base=async(old,fit,msg)=>{const s=await st();assert(s.baseTime>=old-1e-9,msg+' never below the old limit '+s.baseTime);assert(Math.abs(s.baseTime-Math.max(old,fit*s.best+4))<1e-6,msg+' '+s.baseTime+' best '+s.best)};
+  await checkGuide(false);
   await base(32,2.4,'16th sheet (two rotations and a link)'+tag);
   await page.evaluate(()=>window.__pz.setPrints(23));await good();await idle();
   await base(34,2.4,'25th sheet (scale knob)'+tag);
