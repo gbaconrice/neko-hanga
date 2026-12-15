@@ -441,6 +441,12 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 /* 横長・低い画面では、最小サイズの紙が区画から出ても同じX座標を避ける。 */
 @media(orientation:landscape) and (max-height:480px) and (min-width:420px){#stampSlot{left:auto;width:88px}}
 #stampSlot[hidden]{display:none}
+@media(orientation:portrait){
+  #toast.belowProofs{top:calc(100% + 93px);bottom:auto}
+}
+#stampSlot.triptych{display:flex;justify-content:center;align-items:center;gap:12px}
+#stampSlot .proofs{display:block;width:174px;height:56px;padding:3px;border-radius:2px;background:var(--paper);box-shadow:0 1px 3px rgba(45,39,22,.25);box-sizing:content-box}
+@media(orientation:landscape) and (max-height:480px) and (min-width:420px){#stampSlot .proofs{display:none}}
 #stampSlot .judge{position:static;transform:rotate(-8deg);animation:slotStampIn .28s ease-out both}
 @keyframes slotStampIn{from{opacity:0;transform:rotate(-8deg) scale(1.08)}65%{opacity:1;transform:rotate(-8deg) scale(.94)}to{opacity:1;transform:rotate(-8deg)}}
 @media(prefers-reduced-motion:reduce){#stampSlot .judge{animation:none}}
@@ -1293,9 +1299,11 @@ function onPrint(){
     va.pts=pts;va.tags=[revive?'復活':'',fv?'フィーバー':'',grade?GRADES[grade][0]:''].filter(Boolean);
     // 結果で積み上げて見せるための小さな控え
     try{var th=document.createElement('canvas');th.width=th.height=96;compose(th.getContext('2d'),96,[],null,va,false,0);va.thumb=th}catch(e){}
-    (function(cs){setTimeout(function(){if(!running||!revealing||!cur||cur.va!==va)return;burst(cs);hitFx();judge(grade)},reducedMotion?0:rollMs*.75)})(va.sp?['#f6d77a','#fffbe6','#e0b44a']:fv?RAINBOW:cur.cols);if(mile)setTimeout(function(){burst(['#ffd98a','#f5efde','#d78479'])},reducedMotion?0:rollMs*.75+160);sPress();sOk(streak);sGrade(grade);buzz([12,40,18]);meow();
+    (function(cs){setTimeout(function(){if(!running||!revealing||!cur||cur.va!==va)return;burst(cs);hitFx();judge(grade,fv&&fever===0)},reducedMotion?0:rollMs*.75)})(va.sp?['#f6d77a','#fffbe6','#e0b44a']:fv?RAINBOW:cur.cols);if(mile)setTimeout(function(){burst(['#ffd98a','#f5efde','#d78479'])},reducedMotion?0:rollMs*.75+160);sPress();sOk(streak);sGrade(grade);buzz([12,40,18]);meow();
     var notes=[];if(back)notes.push(streak+'連続に復帰！');if(up)notes.push(rank(prints)+'に昇格！');if(mile)notes.unshift(prints+'枚達成');if(va.sp)notes.unshift('★ '+SP[va.sp-1].n);if(helpUp)notes.push('おたすけ+1');if(heal)notes.push('肉球回復');if(fv)notes.unshift('フィーバー×'+FEVER_MULT);if(feverStart)notes.push('フィーバー！');if(beat)notes.push('ベスト更新！');if(revive)notes.unshift('復活！');
-    toast(notes.join('　'),va.sp?'sp':'ok');flyScore(pts);
+    toast(notes.join('　'),va.sp?'sp':'ok');
+    if(fv&&fever===0&&$('knobArea').clientHeight>=150&&$('knobArea').clientWidth>=280)$('toast').classList.add('belowProofs');
+    flyScore(pts);
     if(va.sp)setTimeout(sRare,reducedMotion?0:rollMs);else if(feverStart||revive)setTimeout(sRare,350);
     if(heal)sHeal();
     nextSheet();
@@ -1328,12 +1336,24 @@ function startLast(){
   setTimeout(function(){if(!running)return;b.hidden=true;nextSheet()},reducedMotion?300:LAST_BANNER_MS);
 }
 function clearJudge(){
-  var slot=$('stampSlot');slot.hidden=true;var old=slot.querySelector('.judge');if(old)slot.removeChild(old);$('knobArea').classList.remove('hasStamp');
+  var slot=$('stampSlot');$('toast').classList.remove('belowProofs');slot.hidden=true;slot.textContent='';slot.classList.remove('triptych');$('knobArea').classList.remove('hasStamp');
 }
-function judge(g){
-  var slot=$('stampSlot');var old=slot.querySelector('.judge');if(old)slot.removeChild(old);
+function judge(g,triptych){
+  var slot=$('stampSlot');slot.hidden=false;
+  // フィーバーの3枚を刷り切ったら、控えを順番に小さく並べる。原本は絵本用に残す。
+  if(triptych&&slot.clientWidth>=280&&slot.clientHeight>=62){
+    var last=works.slice(-3);
+    if(last.length===3&&last.every(function(w){return w.thumb})){
+      var strip=document.createElement('canvas');strip.className='proofs';strip.width=298;strip.height=96;strip.setAttribute('aria-hidden','true');
+      var g2=strip.getContext('2d');
+      if(g2){
+        last.forEach(function(w,i){g2.drawImage(w.thumb,i*101,0)});
+        slot.classList.add('triptych');slot.appendChild(strip);
+      }
+    }
+  }
   var e=document.createElement('img');e.className='judge successPaw g'+g;e.alt=GRADES[g][0];e.draggable=false;e.src=gradePaws[g];slot.appendChild(e);
-  slot.hidden=false;$('knobArea').classList.add('hasStamp');
+  $('knobArea').classList.add('hasStamp');
 }
 function hitFx(){if(reducedMotion)return;var st=$('stage');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');setTimeout(function(){st.classList.remove('hit')},220)}
 // 加点の数字が、紙の上からスコアへ飛んでいく
