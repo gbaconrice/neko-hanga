@@ -914,8 +914,8 @@
   {
     "file": "calico-tabby-water",
     "frames": 6,
-    "source": "atlas-57.webp",
-    "catPixels": 28453,
+    "source": "calico-tabby-water/poses.webp",
+    "catPixels": 36058,
     "front": true,
     "floor": false
   },
