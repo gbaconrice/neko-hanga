@@ -206,5 +206,13 @@
     "catPixels": 36981,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "calico-greenhouse",
+    "frames": 6,
+    "source": "calico-greenhouse/poses.webp",
+    "catPixels": 17174,
+    "front": true,
+    "floor": false
   }
 ]

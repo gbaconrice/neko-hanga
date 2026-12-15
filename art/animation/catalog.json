@@ -666,8 +666,8 @@
   {
     "file": "calico-greenhouse",
     "frames": 6,
-    "source": "atlas-42.webp",
-    "catPixels": 29727,
+    "source": "calico-greenhouse/poses.webp",
+    "catPixels": 17174,
     "front": true,
     "floor": false
   },
