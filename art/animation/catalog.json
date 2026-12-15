@@ -650,8 +650,8 @@
   {
     "file": "siamese-sailboat",
     "frames": 6,
-    "source": "atlas-41.webp",
-    "catPixels": 22620,
+    "source": "siamese-sailboat/poses.webp",
+    "catPixels": 19702,
     "front": false,
     "floor": false
   },

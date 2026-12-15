@@ -246,5 +246,13 @@
     "catPixels": 38059,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "siamese-sailboat",
+    "frames": 6,
+    "source": "siamese-sailboat/poses.webp",
+    "catPixels": 19702,
+    "front": false,
+    "floor": false
   }
 ]
