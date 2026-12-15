@@ -254,5 +254,13 @@
     "catPixels": 19702,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "tuxedo-jam",
+    "frames": 6,
+    "source": "tuxedo-jam/poses.webp",
+    "catPixels": 38896,
+    "front": true,
+    "floor": false
   }
 ]

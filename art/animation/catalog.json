@@ -730,8 +730,8 @@
   {
     "file": "tuxedo-jam",
     "frames": 6,
-    "source": "atlas-45.webp",
-    "catPixels": 28939,
+    "source": "tuxedo-jam/poses.webp",
+    "catPixels": 38896,
     "front": true,
     "floor": false
   },
