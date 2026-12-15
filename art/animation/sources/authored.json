@@ -310,5 +310,13 @@
     "catPixels": 34538,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "siamese-windowfamily",
+    "frames": 6,
+    "source": "siamese-windowfamily/poses.webp",
+    "catPixels": 26574,
+    "front": true,
+    "floor": false
   }
 ]
