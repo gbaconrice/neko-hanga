@@ -350,5 +350,13 @@
     "catPixels": 27370,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "patch-bombay-tail",
+    "frames": 6,
+    "source": "patch-bombay-tail/poses.webp",
+    "catPixels": 29784,
+    "front": false,
+    "floor": false
   }
 ]

@@ -898,7 +898,7 @@
   {
     "file": "patch-bombay-tail",
     "frames": 6,
-    "source": "atlas-56.webp",
+    "source": "patch-bombay-tail/poses.webp",
     "catPixels": 29784,
     "front": false,
     "floor": false
