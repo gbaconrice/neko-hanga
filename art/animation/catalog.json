@@ -154,8 +154,8 @@
   {
     "file": "guitar",
     "frames": 6,
-    "source": "atlas-09.webp",
-    "catPixels": 28685,
+    "source": "guitar/poses.webp",
+    "catPixels": 28753,
     "front": true,
     "floor": false
   },
