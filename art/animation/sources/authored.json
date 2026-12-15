@@ -334,5 +334,13 @@
     "catPixels": 35976,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "russian-angora-scarf",
+    "frames": 6,
+    "source": "russian-angora-scarf/poses.webp",
+    "catPixels": 35287,
+    "front": true,
+    "floor": false
   }
 ]
