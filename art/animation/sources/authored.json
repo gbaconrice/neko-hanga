@@ -198,5 +198,13 @@
     "catPixels": 27707,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "persian-hammock",
+    "frames": 6,
+    "source": "persian-hammock/poses.webp",
+    "catPixels": 36981,
+    "front": false,
+    "floor": false
   }
 ]

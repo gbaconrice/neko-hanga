@@ -690,8 +690,8 @@
   {
     "file": "persian-hammock",
     "frames": 6,
-    "source": "atlas-40.webp",
-    "catPixels": 37229,
+    "source": "persian-hammock/poses.webp",
+    "catPixels": 36981,
     "front": false,
     "floor": false
   },
