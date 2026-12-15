@@ -66,14 +66,23 @@ async function main(){
  let s=await st();assert.equal(s.streak,3);
  await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.map(x=>x+3)});await page.click('#bPrint');
  s=await st();assert.equal(s.streak,0);assert.equal(s.comeback,3);
+ const checkBack=async active=>{
+  const v=await page.evaluate(()=>{
+   const cb=document.querySelector('#combo'),bar=document.querySelector('.bar'),mark=getComputedStyle(bar,'::before');
+   return {show:cb.matches('.back:not(.none)'),mark:bar.matches('.back'),width:mark.width,label:cb.textContent,hidden:getComputedStyle(cb).visibility==='hidden'};
+  });
+  assert.equal(v.show,active);if(!active&&!v.label)assert(v.hidden,'no gold dot while clearing');assert.equal(v.mark,active);assert.equal(v.width,active?'4px':'2px');
+  if(!active)assert(!v.label.includes('戻る'),'no stale comeback prompt: '+v.label);
+ };
+ await checkBack(true);
  assert.equal(await page.locator('#combo').textContent(),'はやく刷れば4連続に戻る');assert.equal(await page.locator('#combo.back:not(.none)').count(),1);
  await page.clock.runFor(400);await align();await page.click('#bPrint');
  s=await st();assert.equal(s.streak,4,'the streak comes back');assert.equal(s.comeback,0);assert((await note()).includes('4連続に復帰！'));
  await idle();
  // 遅いと戻らない。
  await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.map(x=>x+3)});await page.click('#bPrint');
- assert.equal((await st()).comeback,4);await page.clock.runFor(400);
- await spend(.3);await align();await page.click('#bPrint');
+ assert.equal((await st()).comeback,4);await page.clock.runFor(400);await checkBack(true);
+ await spend(.3);await checkBack(false);await align();await page.click('#bPrint');
  s=await st();assert.equal(s.streak,1,'a slow print does not restore the streak');assert.equal(s.comeback,0);
  assert.equal(await page.locator('#combo.back').count(),0);
  await idle();
@@ -126,6 +135,15 @@ async function main(){
  assert(layout.top>=layout.paperBottom&&layout.bottom<=layout.buttonTop&&layout.knobs==='hidden',
   'the stamp stays out of art and print controls '+JSON.stringify(layout));
  await expectNoStamp();
+ // 時間切れの取り返しは、新しい制限時間が決まってから。遅いミスでは最初から出さない。
+ await align();await page.click('#bPrint');await idle();
+ assert.equal((await st()).streak,2);
+ await page.clock.runFor(Math.ceil((await st()).tLeft*1000)+600);await idle();await checkBack(true);
+ assert.equal((await st()).comeback,2);
+ await align();await page.click('#bPrint');await checkBack(false);
+ assert.equal((await st()).streak,3);await idle();
+ await spend(.3);await page.click('#bPrint');await checkBack(false);
+ assert.equal((await st()).lives,1);
  await page.close();
 
  // 弾いて回す: 速く回して離すと、勢いで先まで回って止まる。(実時間で確かめる)
