@@ -148,6 +148,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 .bar::before,.bar::after{content:'';position:absolute;top:0;bottom:0;width:2px;background:#23262d;z-index:1}
 .bar::before{left:var(--gu,55%)} /* うっとりの境目(残り時間の位置)。紙ごとに newSheet で決める */
 .bar::after{left:var(--gm,80%)} /* めろめろの境目 */
+.bar.back::before{width:4px;transform:translateX(-50%);background:#fff6da;box-shadow:0 0 0 1.5px #243c3a}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff5d73);transform-origin:left center}
 .stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;touch-action:none}
 .paper{background:var(--paper);box-shadow:0 6px 18px rgba(0,0,0,.45);border-radius:2px}
@@ -338,7 +339,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 .count b{line-height:1.05}
 #sheetNo{font-size:10.5px;letter-spacing:-.02em;white-space:nowrap;font-weight:700;color:var(--sub);padding-left:2px}
 #combo{display:inline-flex;align-items:center;height:19px;padding:0 9px;border-radius:10px;background:#ffd98a;color:#243c3a;font-size:11px;font-weight:900;white-space:nowrap;transition:opacity .2s}
-#combo.none{opacity:0}
+#combo.none{opacity:0;visibility:hidden;transition:none;animation:none}
 #combo.up{animation:comboUp .34s cubic-bezier(.3,1.7,.5,1)}
 @keyframes comboUp{0%{transform:scale(.7)}60%{transform:scale(1.14)}}
 #hint{display:flex;align-items:center;justify-content:center;gap:8px;height:24px;font-size:12.5px;font-weight:700;color:var(--paper)}
@@ -1013,20 +1014,28 @@ function lockRings(p){
   });
 }
 function lockFx(p,n){lockRings(p);sLock(n);buzz(8)}
+// 取り返しの札と時間バーを、現在の紙の「うっとり」の締め切りに合わせる。
+function renderCombo(){
+  var back=streak===0&&comeback>0&&lives>0&&!lastMode&&tMax-tLeft<=cur.dU;
+  var m=Math.min(MULT_MAX,1+MULT_STEP*streak);
+  var cb=$('combo'),cbText=streak>=1?streak+'連続中　次の得点 ×'+m.toFixed(1):back?'はやく刷れば'+(comeback+1)+'連続に戻る':'';
+  cb.classList.toggle('back',back);$('tbar').parentNode.classList.toggle('back',back);
+  // 表示・非表示は文言の変化と切り離して毎回合わせる。
+  var cbWas=!cb.classList.contains('none'),cbShow=!!cbText;cb.classList.toggle('none',!cbShow);
+  if(!cbShow)cb.textContent='';
+  else if(cb.textContent!==cbText||!cbWas){cb.textContent=cbText;cb.classList.remove('up');void cb.offsetWidth;cb.classList.add('up')}
+  return m;
+}
 function hud(){
   var paw='<svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="7" cy="12" rx="3.5" ry="4.5" transform="rotate(-25 7 12)"/><ellipse cx="13" cy="6.5" rx="3.4" ry="4.4"/><ellipse cx="21" cy="6.5" rx="3.4" ry="4.4"/><ellipse cx="27" cy="12" rx="3.4" ry="4.5" transform="rotate(25 27 12)"/><path d="M8 25C7 21 11 18 13 15C15 12 19 12 21 15C23 18 27 21 26 25C25 30 20 27 17 27C14 27 9 30 8 25Z"/></svg>';
   if(companionCat) paw=companionCoats[companionCat].life;
   var h='';for(var i=0;i<LIVES;i++)h+='<span class="paw'+(i>=lives?' spent':'')+(lives<shownLives&&i>=lives&&i<shownLives?' lost':'')+(lives>shownLives&&i<lives&&i>=shownLives?' gain':'')+'">'+paw+'</span>';
   shownLives=lives;
   $('lives').setAttribute('aria-label','残り'+lives);$('lives').innerHTML=h;if(score!==scShown){if(score>scShown)scoreTo(score);else{clearInterval(scTimer);scShown=score;$('sc').textContent=score}}
-  var m=Math.min(MULT_MAX,1+MULT_STEP*streak);
+  var m=renderCombo();
   // 次の称号まであと何枚か(最高位なら称号だけ)
   var nx=null;RANKS.forEach(function(q){if(!nx&&q[0]>prints)nx=q});
   $('sheetNo').textContent=nx?(nx[1]==='人間国宝'?'国宝':nx[1])+'まで'+(nx[0]-prints)+'枚':rank(prints);
-  var cb=$('combo'),cbText=streak>=1?streak+'連続中　次の得点 ×'+m.toFixed(1):comeback?'はやく刷れば'+(comeback+1)+'連続に戻る':'';cb.classList.toggle('back',streak<1&&comeback>0);
-  // 表示・非表示は文言の変化と切り離して毎回合わせる(ミスのあと同じ文言に戻っても必ず出す)
-  var cbWas=!cb.classList.contains('none'),cbShow=!!cbText;cb.classList.toggle('none',!cbShow);
-  if(cbShow&&(cb.textContent!==cbText||!cbWas)){cb.textContent=cbText;cb.classList.remove('up');void cb.offsetWidth;cb.classList.add('up')}
   $('lives').classList.toggle('last',running&&lives===1);
   paper.classList.toggle('hot1',m>=1.3&&m<MULT_MAX&&!fever);paper.classList.toggle('hot2',m>=MULT_MAX&&!fever);paper.classList.toggle('fever',running&&fever>0);
   var fe=$('fever');fe.classList.toggle('on',fever>0);
@@ -1196,6 +1205,8 @@ function newSheet(){
   cur.dU=(1-GRADES[1][1])*tMax;cur.dM=(1-GRADES[2][1])*tMax;
   if(!lastMode&&c.tier>=GRADE_FIT_TIER){cur.dU=Math.min(tMax,Math.max(cur.dU,GRADE_FIT[0][0]*cur.best+GRADE_FIT[0][1]));cur.dM=Math.min(cur.dU,Math.max(cur.dM,GRADE_FIT[1][0]*cur.best+GRADE_FIT[1][1]))}
   var bar=$('tbar').parentNode;bar.style.setProperty('--gu',(1-cur.dU/tMax)*100+'%');bar.style.setProperty('--gm',(1-cur.dM/tMax)*100+'%');paper.classList.remove('gone');
+  // 時間切れでは次の紙で取り返せる。新しい締め切りが決まってから札を出す。
+  if(comeback)renderCombo();
   if(lastMode){hintOn=true;showHint('刷れたら復活。時間は'+LAST_TIME+'秒です')}
   var ce=$('carry');ce.classList.remove('show');
   if(lastCarry>0){ce.textContent='+'+lastCarry.toFixed(1)+'秒';void ce.offsetWidth;ce.classList.add('show')}
@@ -1499,6 +1510,7 @@ function loop(ts){
   var dt=Math.min(.1,(ts-last)/1000||0);last=ts;
   if(running&&!busy&&cur&&!waitTouch){
     tLeft-=dt;$('tbar').style.transform='scaleX('+Math.max(0,tLeft/tMax)+')';
+    if(comeback&&tMax-tLeft>cur.dU&&$('combo').classList.contains('back'))renderCombo();
     if(tLeft<=0)onTimeout();
     else if(tLeft<=LOW_TIME){
       var sec=Math.ceil(tLeft);
