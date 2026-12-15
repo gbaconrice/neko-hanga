@@ -262,5 +262,13 @@
     "catPixels": 38896,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "american-suitcase",
+    "frames": 6,
+    "source": "american-suitcase/poses.webp",
+    "catPixels": 33952,
+    "front": false,
+    "floor": false
   }
 ]
