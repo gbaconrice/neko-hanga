@@ -110,7 +110,9 @@ async function main(){
  await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.map(x=>x+3)});await page.click('#bPrint');
  await page.clock.runFor(350);
  s=await st();assert(s.running,'the game continues');assert(s.lastMode);assert.equal(s.lives,0);
- assert(await page.locator('#lastBanner').isVisible());assert.equal(await page.locator('#game.lastMode').count(),1);
+ assert(await page.locator('#lastBanner').isVisible());
+ assert.equal(await page.locator('#hint').textContent(),'','no previous instruction behind the banner');
+ assert(await page.locator('#toast').isHidden(),'no miss text behind the last-chance banner');assert.equal(await page.locator('#game.lastMode').count(),1);
  await page.clock.runFor(1200);await idle();
  s=await st();assert(!(await page.locator('#lastBanner').isVisible()));assert.equal(s.tMax,5);
  assert.equal(await page.evaluate(()=>window.__pz.cur().ax.length),2,'one plate, no rotation');
@@ -132,6 +134,7 @@ async function main(){
  await page.evaluate(()=>window.__pz.setLives(1,true));
  await page.clock.runFor(Math.round(((await st()).tLeft+.6)*1000));
  await page.waitForFunction(()=>window.__pz.state().lastMode);
+ assert(await page.locator('#toast').isHidden(),'no timeout text behind the last-chance banner');
  await page.clock.runFor(1300);await idle();
  await page.clock.runFor(5600);
  await page.waitForFunction(()=>!window.__pz.state().running);
@@ -148,6 +151,27 @@ async function main(){
   document.querySelector('#sheetNo').hidden=true;const f=document.querySelector('#fever');f.classList.add('on');f.textContent='×2 残り3枚';const q=f.getBoundingClientRect(),side=document.querySelector('.hud .mid').getBoundingClientRect();return {l:r.left,r:r.right,w:innerWidth,fr:q.right,mid:side.left}});
  assert(fit.l>=0&&fit.r<=fit.w,'the last-chance banner fits '+JSON.stringify(fit));
  assert(fit.fr<=fit.mid+4,'the fever label does not run into the score '+JSON.stringify(fit));
+ // 13枚目：連動するつまみ1個で版が2か所動く。必要な目盛り数と版のずれは一致しない。
+ await page.evaluate(()=>window.__pz.setPrints(11));await align();await page.click('#bPrint');await idle();
+ const link=await page.evaluate(()=>{
+  const c=window.__pz.cur();c.v=c.sol.slice();
+  for(let i=0;i<c.M.length;i++)for(let j=i+1;j<c.M.length;j++)if(c.M[i][j]){
+   const sign=c.M[i][j];c.v[i]-=sign;c.v[j]++;return {i,j,sign};
+  }
+ });
+ assert(link,'one link on sheet 13');
+ const dial=async(j,dir)=>{
+  const d=await page.locator('.kn').nth(j).boundingBox();
+  await page.mouse.click(d.x+d.width*(dir>0?.75:.25),d.y+d.height*.35);
+ };
+ const score=(await st()).score;
+ await page.click('#bPrint');const two=await toast();await page.clock.runFor(450);
+ await dial(link.i,link.sign);
+ await page.click('#bPrint');const one=await toast();await page.clock.runFor(450);
+ assert.deepEqual([two,one],['おしい！ あと少し','あと1目盛り！'],'count dial steps, not plate offsets');
+ await dial(link.j,-1);
+ assert.equal(await page.locator('#paper.aligned').count(),1,'one final tap solves the linked plate');
+ assert.equal((await st()).lives,1);assert.equal((await st()).score,score,'a near miss never awards points');
  assert.deepEqual(errors,[]);
  await browser.close();
  console.log('PASS: rising knob pitch, near-miss messages, shake and flying points, fever (gauge, x2, rainbow roller, ends on miss), hidden special print revealed by golden roller and flash (no early skip, no leak onto the next sheet), fever keeps sheet transitions, monotonic pitch from far away, last chance (banner, 5s one-plate sheet, revive once, timeout ends), comparison with the previous game, small screen fit.');

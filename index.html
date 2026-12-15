@@ -1362,7 +1362,8 @@ function onPrint(){
     nextSheet();
   }else{
     // 惜しいときは、どれだけ惜しいかを言う
-    var off=offs(),total=0,most=0;off.forEach(function(o){total+=Math.abs(o);most=Math.max(most,Math.abs(o))});
+    // 連動するつまみは1目盛りで複数の版が動く。残り1目盛りかはつまみで数える。
+    var total=0,most=0;offs().forEach(function(o,j){total+=Math.abs(cur.v[j]-cur.sol[j]);most=Math.max(most,Math.abs(o))});
     var missMsg=total===1?'あと1目盛り！':most<=1?'おしい！ あと少し':'まだずれています';
     comeback=!lastMode&&streak>=2?streak:0;
     lives=lastMode?0:lives-1;streak=0;carry=0;fever=0;feverGauge=0;hud();sNg();buzz();toast(missMsg,'ng');
@@ -1384,7 +1385,7 @@ function sendScore(score){
 // ラストチャンス: 肉球がなくなったとき、1回だけ「短い時間で1色の紙を刷れたら復活」
 function canLast(){return running&&!lastUsed&&!lastMode}
 function startLast(){
-  lastUsed=true;lastMode=true;fever=0;feverGauge=0;carry=0;comeback=0;busy=true;hud();
+  clearMiss();showHint(null);lastUsed=true;lastMode=true;fever=0;feverGauge=0;carry=0;comeback=0;busy=true;hud();
   $('game').classList.add('lastMode');var b=$('lastBanner');b.hidden=false;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');sLast();
   setTimeout(function(){if(!running)return;b.hidden=true;nextSheet()},reducedMotion?300:LAST_BANNER_MS);
 }
