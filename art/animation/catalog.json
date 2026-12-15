@@ -770,8 +770,8 @@
   {
     "file": "british-sweetscale",
     "frames": 6,
-    "source": "atlas-48.webp",
-    "catPixels": 39920,
+    "source": "british-sweetscale/poses.webp",
+    "catPixels": 31632,
     "front": false,
     "floor": false
   },

@@ -318,5 +318,13 @@
     "catPixels": 26574,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "british-sweetscale",
+    "frames": 6,
+    "source": "british-sweetscale/poses.webp",
+    "catPixels": 31632,
+    "front": false,
+    "floor": false
   }
 ]
