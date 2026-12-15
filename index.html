@@ -211,7 +211,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 @keyframes lastPulse{50%{opacity:.45}}
 /* 結果: 前回との比較 */
 #oCompare{min-height:18px;font-size:13px;font-weight:900;color:#ffd98a;letter-spacing:.03em}
-@media(prefers-reduced-motion:reduce){.stage.hit,.paper.fever::before,#fever.on,#lastBanner.show,#game.lastMode .stage::after,.flash{animation:none}.fly{transition:none}}
+@media(prefers-reduced-motion:reduce){.stage.hit,.paper.fever::before,#fever.on,#lastBanner.show,#game.lastMode .stage::after{animation:none}.flash{display:none}.fly{transition:none}}
 /* ヤレ紙 */
 .yare{position:absolute;pointer-events:none;z-index:3;transform-origin:50% 50%;animation:yare .7s cubic-bezier(.4,0,.7,1) forwards}
 .yare canvas{display:block;width:100%;height:100%}
@@ -346,7 +346,9 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 @keyframes lkPulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.9);opacity:0}}
 .kn.locked .dial{outline-color:#ffd98a;box-shadow:0 3px 8px rgba(0,0,0,.5),inset 0 0 0 5px #23262d,0 0 0 3px rgba(255,217,138,.55)}
 #toast{display:flex;flex-direction:column;align-items:center;gap:1px;bottom:6px;padding:7px 16px 8px;border:0;border-radius:14px;background:rgba(245,239,222,.96);box-shadow:0 4px 0 rgba(0,0,0,.18);font-size:12px;font-weight:700;white-space:nowrap;letter-spacing:.04em}
-#toast b{font-size:24px;font-weight:900;line-height:1.1;letter-spacing:.02em}
+#toast[hidden]{display:none}
+#guideLine{position:relative;flex:none}
+#gain{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ffd98a;font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.02em}
 #toast.ok{color:#2f615b}#toast.sp{color:#a3741a}#toast.ng{color:#c2483c;font-size:15px;font-weight:900;padding:9px 18px}
 #toast.show{animation:printNotice 1.5s cubic-bezier(.3,1.5,.5,1)}
 @keyframes printNotice{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}12%{opacity:1;transform:translate(-50%,0) scale(1.06)}20%,85%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-4px) scale(1)}}
@@ -403,7 +405,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 #bookCount,#bookPts{flex:none;white-space:nowrap}
 #bookTags{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 加点の知らせ: 項目が多いときは画面の外へはみ出さず、項目の切れ目で折り返す */
-#toast{width:max-content}
+#toast{width:max-content;z-index:3}
 #toast span{white-space:normal;word-break:keep-all;text-align:center}
 @font-face{font-family:'NekoMaru';font-weight:400 600;font-display:swap;unicode-range:U+516C,U+68D2,U+68DA,U+8A66,U+FF1A;src:url(data:font/woff2;base64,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) format('woff2')}
 @font-face{font-family:'NekoMaru';font-weight:700 800;font-display:swap;unicode-range:U+516C,U+68D2,U+68DA,U+8A66,U+FF1A;src:url(data:font/woff2;base64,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) format('woff2')}
@@ -419,6 +421,11 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 .hud .count small{flex:none}
 #companionHud{display:block;width:40px;height:40px;flex:none;object-fit:contain;margin-left:1px}
 #companionHud[hidden]{display:none}
+@media(max-height:690px){
+  .hud .count{height:32px}
+  #companionHud{width:32px;height:32px}
+  #combo{height:18px}
+}
 #mute.ib{display:grid;width:44px;height:44px;min-width:0;padding:0;place-items:center;align-self:start;background:transparent;border:0;text-decoration:none}
 #mute svg{display:block;width:18px;height:18px}
 #mute:not([aria-pressed=false]) svg:last-child,#mute[aria-pressed=false] svg:first-child{display:none}
@@ -518,7 +525,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
       <button class="ib" id="mute" type="button" aria-label="音" aria-pressed="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f5efde" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#f5efde" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z"/><path d="m16 9 5 6m0-6-5 6"/></svg></button>
     </div>
     <div class="barwrap"><div class="bar"><i id="tbar"></i></div><span id="carry" aria-live="polite"></span></div>
-    <div id="hint"></div>
+    <div id="guideLine"><div id="hint"></div><b id="gain" hidden></b></div>
     <div class="stage" id="stage">
       <div class="paper" id="paper"><canvas id="cv"></canvas></div>
       <div id="lastBanner" hidden aria-live="assertive"><b>ラストチャンス</b><span>5秒以内に刷れたら復活</span></div>
@@ -975,6 +982,7 @@ function draw(){
     for(var j=0;j<dials.length;j++)if(cur.ax[j])dials[j].parentNode.classList.toggle('locked',lockState[cur.ax[j].p]);
   }
   paper.classList.toggle('aligned',aligned);
+  if(aligned!==matched)renderHint(aligned);
   if(aligned&&!matched&&!busy){buzz([8,25,8]);sReady();[0,1,2].forEach(function(p){if(mv[p])lockRings(p)})}matched=aligned;
   if(revealing){
     // ローラーが通った所から完成図に替わる。まだの所は、合わせた版のまま
@@ -1036,7 +1044,12 @@ function hintFor(c){
   hintOn=!!k;showHint(k?HINTS[k]:null);
 }
 // つまみが増えた紙などで、案内を1行出す。案内がない紙では空にする
-function showHint(text){var h=$('hint');h.classList.toggle('tipText',!!text);h.textContent=text||''}
+var sheetHint='';
+function showHint(text){sheetHint=text||'';renderHint(false)}
+function renderHint(aligned){
+  var h=$('hint'),text=aligned?'「刷る」を押しましょう':sheetHint;
+  h.classList.toggle('tipText',!!text);h.textContent=text;
+}
 function useHelp(){
   if(!running||busy||!cur||helps<=0||tapHeld())return;au();
   var c=[];cur.v.forEach(function(v,j){if(v!==cur.sol[j])c.push(j)});
@@ -1138,7 +1151,8 @@ function drawWorkIndex(){
   return bag.pop();
 }
 function newSheet(){
-  revealing=false;clearJudge();busy=true;var request=++sheetRequest;
+  if(revealing)$('toast').hidden=true;
+  revealing=false;$('gain').hidden=true;clearJudge();busy=true;var request=++sheetRequest;
 
   var c=cfg(prints);
   if(lastMode)c={tier:c.tier,mov:1,rot:0,scl:0,links:0,u:2.4,range:3,time:LAST_TIME}; // ラストチャンスは1色・回転なしの紙
@@ -1172,9 +1186,11 @@ function newSheet(){
   lowSec=0;$('tbar').parentNode.classList.remove('low');$('tbar').style.transform='scaleX(1)';busy=false;tapHold();draw();anim('pin',240);
   }).catch(function(){if(!running||request!==sheetRequest)return;busy=false;toast('絵を読み込めませんでした','ng')});
 }
-function toast(msg,cls,big){
-  var t=$('toast');t.textContent=''; // 前の数字の非表示は、要素ごと作り直すので残らない
-if(big){var b=document.createElement('b');b.textContent=big;t.appendChild(b)}var m=document.createElement('span');m.textContent=msg;t.appendChild(m);t.className=cls;void t.offsetWidth;t.className=cls+' show';
+// 加点は別の要素に出し、札は文字だけに詰める
+function toast(msg,cls){
+  var t=$('toast'),m=document.createElement('span');m.textContent=msg;
+  t.textContent='';t.appendChild(m);t.hidden=!msg;t.className=cls;
+  if(msg){void t.offsetWidth;t.className=cls+' show'}
 }
 // ずれたまま刷った紙・時間切れの紙を、くしゃっと丸めて捨てる(下の紙はそのまま)
 function crumple(){
@@ -1248,8 +1264,7 @@ function onPrint(){
     if(revive)lives=1;
     else if(streak%HEAL_EVERY===0&&lives<LIVES){lives++;heal=true}
     hud();
-    // 復活したら、ラストチャンスの案内は消す
-    if(revive){hintOn=false;showHint(null)}
+    hintOn=false;showHint(null);
     // ★特色はローラーが金色に光り、ゆっくり通る。フィーバー中は虹色
     rollMs=va.sp?Math.round(ROLL_MS*1.7):ROLL_MS;
     revealing=true;revealStarted=performance.now();prePlates=plates;plates=makePlates(va,cv.width,false);
@@ -1261,8 +1276,8 @@ function onPrint(){
     // 結果で積み上げて見せるための小さな控え
     try{var th=document.createElement('canvas');th.width=th.height=96;compose(th.getContext('2d'),96,[],null,va,false,0);va.thumb=th}catch(e){}
     (function(cs){setTimeout(function(){if(!running||!revealing||!cur||cur.va!==va)return;burst(cs);hitFx();judge(grade)},reducedMotion?0:rollMs*.75)})(va.sp?['#f6d77a','#fffbe6','#e0b44a']:fv?RAINBOW:cur.cols);if(mile)setTimeout(function(){burst(['#ffd98a','#f5efde','#d78479'])},reducedMotion?0:rollMs*.75+160);sPress();sOk(streak);sGrade(grade);buzz([12,40,18]);meow();
-    var notes=[GRADES[grade][0]+'！'];if(back)notes.push(streak+'連続に復帰！');if(up)notes.push(rank(prints)+'に昇格！');if(mile)notes.unshift(prints+'枚達成');if(va.sp)notes.unshift('★ '+SP[va.sp-1].n);if(helpUp)notes.push('おたすけ+1');if(heal)notes.push('肉球回復');if(fv)notes.unshift('フィーバー×'+FEVER_MULT);if(feverStart)notes.push('フィーバー！');if(beat)notes.push('ベスト更新！');if(revive)notes.unshift('復活！');
-    toast(notes.join('　'),va.sp?'sp':'ok','+'+pts);flyScore(pts);
+    var notes=[];if(back)notes.push(streak+'連続に復帰！');if(up)notes.push(rank(prints)+'に昇格！');if(mile)notes.unshift(prints+'枚達成');if(va.sp)notes.unshift('★ '+SP[va.sp-1].n);if(helpUp)notes.push('おたすけ+1');if(heal)notes.push('肉球回復');if(fv)notes.unshift('フィーバー×'+FEVER_MULT);if(feverStart)notes.push('フィーバー！');if(beat)notes.push('ベスト更新！');if(revive)notes.unshift('復活！');
+    toast(notes.join('　'),va.sp?'sp':'ok');flyScore(pts);
     if(va.sp)setTimeout(sRare,reducedMotion?0:rollMs);else if(feverStart||revive)setTimeout(sRare,350);
     if(heal)sHeal();
     nextSheet();
@@ -1305,13 +1320,14 @@ function judge(g){
 function hitFx(){if(reducedMotion)return;var st=$('stage');st.classList.remove('hit');void st.offsetWidth;st.classList.add('hit');setTimeout(function(){st.classList.remove('hit')},220)}
 // 加点の数字が、紙の上からスコアへ飛んでいく
 function flyScore(pts){
-  if(reducedMotion)return;var from=document.querySelector('#toast b'),to=$('sc');if(!from||!to)return;
+  var from=$('gain'),to=$('sc');
+  from.textContent='+'+pts;from.hidden=false;from.style.visibility='';
+  if(reducedMotion)return;
   var a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),f=document.createElement('b');
   // 元の数字と同じ書体・位置に重ねてから、元の数字を隠して飛ばす(二重に見えないように)
   var cs=getComputedStyle(from);f.className='fly';f.textContent=from.textContent;f.style.font=cs.font;f.style.letterSpacing=cs.letterSpacing;f.style.lineHeight=a.height+'px';
   f.style.left=a.left+'px';f.style.top=a.top+'px';f.style.width=a.width+'px';f.style.textAlign='center';document.body.appendChild(f);from.style.visibility='hidden';
-  // 数字が飛び立ったら、札の中の空いた場所は詰める(文字だけの札に空白を残さない)
-  setTimeout(function(){from.style.display='none';f.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top-a.top)+'px) scale(.5)';f.style.opacity='.2'},280);
+  setTimeout(function(){from.hidden=true;f.style.transform='translate('+(b.left+b.width/2-a.left-a.width/2)+'px,'+(b.top-a.top)+'px) scale(.5)';f.style.opacity='.2'},280);
   setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);var e=$('sc');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')},860);
 }
 function gameOver(){

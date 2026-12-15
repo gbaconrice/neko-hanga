@@ -25,6 +25,16 @@ async function main(){
   const good=async(wait=3000)=>{await idle();await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice()});await page.click('#bPrint');await run(wait)};
   const end=async()=>{await idle();await page.evaluate(()=>window.__pz.setLives(1));await page.click('#bPrint');await run(400);await run(6000)};
   const hint=()=>page.locator('#hint').textContent();
+  // 最後の目盛りだけを残してタップ。ずらし直すと同じ紙の案内に戻る。
+  const checkGuide=async help=>{
+   const before=await hint(),b=await page.locator('.kn').first().boundingBox();
+   await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice();c.v[0]--});
+   const turn=right=>page.touchscreen.tap(b.x+b.width*(right ? .75 : .25),b.y+30);
+   await turn(true);assert.equal(await hint(),'「刷る」を押しましょう');
+   await turn(false);assert.equal(await hint(),before,'keep the instruction after moving away');
+   if(help)await page.click('#bHelp');else await turn(true);
+   assert.equal(await hint(),'「刷る」を押しましょう');
+  };
   const noOld=t=>assert(!/注文|むだなし/.test(t),'orders and the neat bonus are gone: '+t);
 
   /* ---- 結果: ベストと同点のとき「あと0点」を出さない ---- */
@@ -36,18 +46,27 @@ async function main(){
   /* ---- 注文の行は出ない。案内がない紙では空 ---- */
   await page.click('#bRetry');await idle();
   assert.equal(await hint(),'つまみを回して、＋印を重ねましょう');
+  await checkGuide(false);
   for(let i=0;i<4;i++){await good(1000);noOld(await page.locator('#toast').textContent());await run(2000)}
   await idle();
   assert.equal(await hint(),'','no order line on a sheet without a guide'+tag);
+  await checkGuide(false);
   /* ---- おたすけは5枚刷るごとに1つ増える(上限3)。記念の加点は10枚ごと ---- */
   let s=await st();assert.equal(s.prints,4);assert.equal(s.helps,1);
   await good(1000);
   let note=await page.locator('#toast span').textContent();
   assert(note.includes('おたすけ+1')&&!note.includes('枚達成'),'the fifth print gives one help '+note);noOld(note);
   assert.equal((await st()).helps,2);assert.equal(await page.locator('#hpN').textContent(),'×2','the help count is shown at once');
-  // 加点の数字がスコアへ飛んだあと、札に空白が残らない
-  let card=await page.evaluate(()=>{const t=document.querySelector('#toast'),b=t.querySelector('b'),sp=t.querySelector('span');return {b:getComputedStyle(b).display,gap:sp.getBoundingClientRect().top-t.getBoundingClientRect().top}});
-  assert.equal(card.b,'none','the flown number leaves no blank in the notice '+JSON.stringify(card)+tag);assert(card.gap<=12,'no empty band above the notice text '+JSON.stringify(card));
+  // 連続表示と時間の棒に間を空ける。加点は案内欄から飛び、判定は肉球にだけ残る。
+  const layout=await page.evaluate(()=>{
+   const box=s=>document.querySelector(s).getBoundingClientRect();
+   return {gap:box('.bar').top-box('#combo').bottom,guide:document.querySelector('#hint').textContent,
+    judge:document.querySelector('#stampSlot .judge').alt,toast:document.querySelector('#toast span').textContent,
+    space:box('#toast span').top-box('#toast').top};
+  });
+  assert(layout.gap>=2,'the combo clears the timer '+JSON.stringify(layout)+tag);
+  assert.equal(layout.guide,'');assert(layout.judge&&!layout.toast.includes(layout.judge));
+  assert(layout.space<=12,'no empty band above the notice text '+JSON.stringify(layout));
   await run(2000);await idle();await page.evaluate(()=>window.__pz.setPrints(9));await good(1000);
   note=await page.locator('#toast span').textContent();
   assert(note.includes('10枚達成')&&note.includes('おたすけ+1'),'the tenth print gives the milestone and one help '+note);
@@ -102,7 +121,9 @@ async function main(){
   await good(80); // 10枚目・5連続・★特色・おたすけ+1・肉球回復・フィーバーが重なる
   let t=await page.evaluate(()=>{const e=document.querySelector('#toast'),sp=e.querySelector('span'),a=e.getBoundingClientRect(),b=sp.getBoundingClientRect(),st=document.querySelector('#stage').getBoundingClientRect();
    return {box:[a.left,a.right],text:[b.left,b.right],h:b.height,stage:[st.left,st.right],msg:sp.textContent}});
-  assert(t.msg.split('　').length>=6,'several notices at once '+t.msg);
+  assert(await page.evaluate(()=>Number(getComputedStyle(document.querySelector('#toast')).zIndex)>
+   Number(getComputedStyle(document.querySelector('.roller')).zIndex)),'the golden roller must not hide the rewards');
+  for(const reward of ['★','10枚達成','おたすけ+1','肉球回復','フィーバー！'])assert(t.msg.includes(reward),'all rewards announced '+t.msg);
   assert(t.text[0]>=0&&t.text[1]<=w,'a long notice is not pushed off the screen '+JSON.stringify(t)+tag);
   assert(t.text[0]>=t.box[0]-1&&t.text[1]<=t.box[1]+1&&t.box[0]>=0&&t.box[1]<=w,'the notice text stays inside its card, and the card inside the screen (the card is mid-bounce here) '+JSON.stringify(t)+tag);
   await run(3000);await good(80);
@@ -112,10 +133,36 @@ async function main(){
   /* ---- 復活した紙に、ラストチャンスの案内が残らない ---- */
   await run(3000);await idle();await page.evaluate(()=>window.__pz.setLives(1,true));await page.click('#bPrint');await run(2200);await idle();
   s=await st();assert.equal(s.lastMode,true);assert.equal(await hint(),'刷れたら復活。時間は5秒です');
+  await checkGuide(true);
   await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice()});await page.click('#bPrint');await run(1000);
   assert((await page.locator('#toast span').textContent()).includes('復活！'));
   assert.equal(await hint(),'','the last-chance guide is cleared once revived'+tag);
   await context.close();
+
+  // 動きの軽減時は特色の光で絵を隠さない。早送りしても前の紙の札が残らない。
+  if(w===320){
+   const reduced=await browser.newPage({viewport:{width:w,height:h},reducedMotion:'reduce',hasTouch:true,isMobile:true});
+   reduced.on('pageerror',e=>errors.push(e.message));
+   await reduced.route('https://cdn.gravity.place/**',r=>r.fulfill({contentType:'text/javascript',body:SDK}));
+   await reduced.clock.install();
+   await reduced.goto('http://127.0.0.1:4173/?debug=1&top=74');
+   await reduced.waitForFunction(()=>window.__pz?.state().artReady);
+   await reduced.evaluate(()=>{window.__pz.tapGuard(0);window.__pz.forceSp(2)});
+   await startWithCompanion(reduced);
+   await reduced.waitForFunction(()=>window.__pz.state().running&&!window.__pz.state().busy);
+   await reduced.clock.pauseAt(new Date(await reduced.evaluate(()=>Date.now()+300)));
+   await reduced.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice();document.querySelector('#bPrint').click()});
+   await reduced.clock.runFor(600);
+   assert.equal(await reduced.locator('.flash').isVisible(),false,'the gold flash cannot obscure the still cat');
+   assert(await reduced.locator('#toast').isVisible());
+   assert(await reduced.locator('#gain').isVisible());
+   await reduced.evaluate(()=>document.querySelector('#bPrint').click());
+   await reduced.clock.runFor(380);
+   await reduced.waitForFunction(()=>!window.__pz.state().busy,null,{polling:50,timeout:4000});
+   assert.equal(await reduced.locator('#toast').isVisible(),false,'the new registration marks stay visible');
+   assert.equal(await reduced.locator('#gain').isVisible(),false);
+   await reduced.close();
+  }
  }
  assert.deepEqual(errors,[]);
  await browser.close();

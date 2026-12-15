@@ -90,6 +90,7 @@ async function main(){
  assert.equal(await page.locator('.kn.locked').count(),knobs.length);assert.equal(await page.locator('#paper.aligned').count(),1);
  assert((await page.locator('#paper .lk').count())>=4,'rings pulse on the registration marks');
  // 完成の瞬間: ローラーが左から通り、通った所から完成図に替わる。
+ assert.equal(await page.locator('#hint').textContent(),'「刷る」を押しましょう');
  const selected=await page.evaluate(()=>window.__pz.cur().va);
  const rightStrip=()=>page.locator('#cv').evaluate(c=>{
   const width=Math.ceil(c.width/8),copy=document.createElement('canvas');copy.width=width;copy.height=c.height;
@@ -99,7 +100,9 @@ async function main(){
  const unrolledRight=await rightStrip();
  await page.click('#bPrint');
  assert.equal(await rightStrip(),unrolledRight,'the unrolled right edge still matches the live aligned plates');
- assert.equal(await page.locator('#toast b').textContent().then(s=>/^\+\d+$/.test(s)),true,'the gained points are shown large');
+ assert.equal(await page.locator('#gain').textContent().then(s=>/^\+\d+$/.test(s)),true,'the gained points are shown large');
+ assert.equal(await page.locator('#hint').textContent(),'','no old instruction when printing');
+ assert.equal(await page.locator('#toast').isVisible(),false,'no notice on top of the cat for a regular print');
  assert.equal(await page.locator('#combo').textContent(),'1連続中　次の得点 ×1.1');
  assert.equal((await page.locator('#toast').textContent()).includes('むだなし'),false,'the neat bonus was removed');
  // 淡い角は紙と同じ色にも見える。該当作品の背景と猫の全画素を直接照合する。
