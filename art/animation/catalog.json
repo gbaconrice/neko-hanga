@@ -698,8 +698,8 @@
   {
     "file": "tuxedo-lighthouse",
     "frames": 6,
-    "source": "atlas-40.webp",
-    "catPixels": 20696,
+    "source": "tuxedo-lighthouse/poses.webp",
+    "catPixels": 31282,
     "front": false,
     "floor": false
   },

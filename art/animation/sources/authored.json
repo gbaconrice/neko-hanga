@@ -270,5 +270,13 @@
     "catPixels": 33952,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "tuxedo-lighthouse",
+    "frames": 6,
+    "source": "tuxedo-lighthouse/poses.webp",
+    "catPixels": 31282,
+    "front": false,
+    "floor": false
   }
 ]
