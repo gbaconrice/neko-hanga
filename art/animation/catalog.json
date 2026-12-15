@@ -738,8 +738,8 @@
   {
     "file": "abyssinian-honey",
     "frames": 6,
-    "source": "atlas-46.webp",
-    "catPixels": 23307,
+    "source": "abyssinian-honey/poses.webp",
+    "catPixels": 34538,
     "front": false,
     "floor": false
   },
