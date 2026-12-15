@@ -658,8 +658,8 @@
   {
     "file": "norwegian-airship",
     "frames": 6,
-    "source": "atlas-42.webp",
-    "catPixels": 33174,
+    "source": "norwegian-airship/poses.webp",
+    "catPixels": 32892,
     "front": true,
     "floor": false
   },
