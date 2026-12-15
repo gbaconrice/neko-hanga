@@ -48,16 +48,16 @@ async function main(){
  assert.equal(await page.locator('#sheetNo').textContent(),'印刷工まで3枚');
  // 判定: 残り時間で めろめろ・うっとり・ごろごろ。判子と見どころに出る。
  await align();await page.click('#bPrint');
- assert.equal((await note()).split('　')[0],'めろめろ！');
+ assert(!(await note()).includes('めろめろ'),'only the paw shows the grade');
  await expectStamp(2,'めろめろ');
  assert((await lastWork()).tags.includes('めろめろ'));assert((await lastWork()).thumb,'a small copy is kept for the result stack');
  await expectNoStamp();
  assert.equal(await page.locator('#sheetNo').textContent(),'印刷工まで2枚');
  await spend(.65);await align();await page.click('#bPrint');
- assert.equal((await note()).split('　')[0],'うっとり！');await expectStamp(1,'うっとり');
+ assert(!(await note()).includes('うっとり'),'only the paw shows the grade');await expectStamp(1,'うっとり');
  await expectNoStamp();
  await spend(.3);await align();await page.click('#bPrint');
- const n3=await note();assert.equal(n3.split('　')[0],'ごろごろ！');assert(n3.includes('印刷工に昇格！'),'rank-up is announced '+n3);
+ const n3=await note();assert(!n3.includes('ごろごろ'),'rank-up does not duplicate the paw');assert(n3.includes('印刷工に昇格！'),'rank-up is announced '+n3);
  await expectStamp(0,'ごろごろ');
  assert(!(await lastWork()).tags.some(t=>t==='うっとり'||t==='めろめろ'));
  await idle();assert.equal(await page.locator('#sheetNo').textContent(),'刷り師まで4枚');

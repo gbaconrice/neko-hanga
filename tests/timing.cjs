@@ -36,6 +36,7 @@ async function main(){
  const align=()=>page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice()});
  // 刷ったあと: 完成図はボタンをもう一度押して送る(送れるのは SKIP_AFTER_MS 後)。時間のかかる表示を飛ばしてテストを短くする
  const after=async()=>{await run(650);await page.click('#bPrint');await run(450)};
+ const grade=()=>page.locator('#stampSlot .judge').getAttribute('alt');
  const note=async()=>(await page.locator('#toast span').textContent()).split('　');
  // ぴったり合わせてすぐ刷り、次の紙が出るまで待つ。次の紙は prints=n で作られる
  const goTo=async n=>{await idle();await page.evaluate(n=>window.__pz.setPrints(n-1),n);await align();await page.click('#bPrint');await after();await idle();return st()};
@@ -101,14 +102,14 @@ async function main(){
  /* ---- 実際に刷る: 締め切りの直前・直後で判定が変わる ---- */
  // 8枚目の紙(回転つまみが出る段階)で確かめる。後半より締め切りが短く、テストが速い
  s=await goTo(8);await spendTo(s.dM-.3);await align();await page.click('#bPrint');
- assert((await note()).includes('めろめろ！'),'just before the めろめろ deadline');
+ assert.equal(await grade(),'めろめろ','just before the めろめろ deadline');
  assert(s.dM-.3>.2*s.tMax,'this would have been うっとり or worse before');
  await after();await idle();s=await st();
  await spendTo((s.dM+s.dU)/2);await align();await page.click('#bPrint');
- assert((await note()).includes('うっとり！'),'between the two deadlines');
+ assert.equal(await grade(),'うっとり','between the two deadlines');
  await after();await idle();s=await st();
  await spendTo(Math.min(s.tMax-1,s.dU+.5));await align();await page.click('#bPrint');
- assert((await note()).includes('ごろごろ！'),'past the うっとり deadline');
+ assert.equal(await grade(),'ごろごろ','past the うっとり deadline');
  await after();await idle();
 
  /* ---- ミスのあとの取り返し: 新しい締め切りで うっとり以上なら連続が戻る ---- */
