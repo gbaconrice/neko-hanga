@@ -302,5 +302,13 @@
     "catPixels": 21759,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "abyssinian-honey",
+    "frames": 6,
+    "source": "abyssinian-honey/poses.webp",
+    "catPixels": 34538,
+    "front": false,
+    "floor": false
   }
 ]
