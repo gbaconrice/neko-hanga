@@ -48,16 +48,21 @@ async function main(){
   const good=async()=>{await idle();await run(450);await align();await print();await run(2800);await idle()};
 
   /* ---- 連打: はじめる ---- */
+  // 実行環境の待ち時間が400msの受け流しを超えないよう、最初の連打だけ時計を止める。
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)));
   let p=await low('#bStart');
+  const tappedAt=await page.evaluate(()=>performance.now());
   await tap(p[0],p[1]);await run(150);await tap(p[0],p[1]);
   const modal=page.locator('#companionPick[open]');
   assert.equal(await modal.count(),1,'rapid start taps show just one chooser'+tag);
   assert.equal((await st()).running,false,'the title tap cannot choose a cat'+tag);
   const choice='#companionPick button[data-cat-id="white"]';
-  await page.locator(choice).tap();
+  const early=await box(choice);
+  await tap(early.x+early.width/2,early.y+early.height/2);
+  assert.equal(await page.evaluate(()=>performance.now())-tappedAt,150,'tap stays inside the guard'+tag);
   assert.equal(await modal.count(),1,'an early tap on a real option is held back'+tag);
   assert.equal((await st()).running,false);
-  await run(450);const cb=await box(choice),cx=cb.x+cb.width/2,cy=cb.y+cb.height/2;
+  await page.clock.resume();await run(450);const cb=await box(choice),cx=cb.x+cb.width/2,cy=cb.y+cb.height/2;
   await tap(cx,cy);await run(150);await tap(cx,cy);await run(100);await idle();
   assert.equal(await modal.count(),0);
   assert.equal(await page.locator('.paw svg[data-cat-id="white"]').count(),3);
@@ -167,6 +172,8 @@ async function main(){
   // 手を止めてから「もう一度あそぶ」を2度押し
   await run(450);p=await low('#bRetry');
   await tap(p[0],p[1]);await run(150);await tap(p[0],p[1]);await run(100);await idle();await run(300);
+  const cleanNotice=async()=>assert.deepEqual(await page.locator('#toast').evaluate(t=>[t.hidden,t.className,t.textContent]),[true,'',''],'no old message on a new game'+tag);
+  await cleanNotice();
   assert.deepEqual(await page.evaluate(()=>leftovers()),CLEAN,'nothing is left over after fever, last chance, result and an immediate retry'+tag);
   assert.equal((await st()).music,true);
 
@@ -181,6 +188,7 @@ async function main(){
   await tap(hx,hy);await run(150);await tap(hx,hy);await run(100);
   assert.equal(await on('title'),true,'a double tap on the title button does not start a game'+tag);assert.equal((await st()).running,false);
   await run(450);await page.locator('#bStart').tap();await run(100);await idle();await run(450);
+  await cleanNotice();
   let m=await st();
   assert.equal(await page.locator('#mute').getAttribute('aria-pressed'),'false','mute survives result, title and a new game'+tag);assert.equal(await page.locator('#mute.off').count(),1);assert.equal(m.music,false);
   await page.evaluate(()=>{vis(true);vis(false)});await align();await print();await run(2800);await idle();

@@ -238,9 +238,13 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 @keyframes tst{0%{opacity:0;transform:translate(-50%,-50%) rotate(-6deg) scale(1.5)}15%{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1)}75%{opacity:1}100%{opacity:0}}
 .knobs,.knobs *{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .knobs{display:grid;gap:6px 4px;padding:8px 0;flex:none;justify-items:center}
-.kn{display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none;cursor:grab;padding:2px 6px}
+.kn{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none;cursor:grab;padding:2px 6px}
 .dial{width:var(--d);height:var(--d);border-radius:50%;position:relative;border:4px solid var(--c);
   background:radial-gradient(circle at 35% 30%,#6a707d,#2b2f37 72%);box-shadow:0 3px 8px rgba(0,0,0,.5),inset 0 0 0 5px #23262d;outline:2px solid rgba(243,236,220,.5);outline-offset:1px}
+.kn.axisHit::after{content:"";position:absolute;top:1px;right:0;width:20px;height:20px;pointer-events:none;
+  border-radius:50%;box-shadow:0 0 0 2px #243c3a;
+  background:#ffd98a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10l3.5 3.5L15 6.5' fill='none' stroke='%23243c3a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat}
+@media(max-height:690px){.kn.axisHit::after{top:-2px;right:-3px}}
 .dial.ease{transition:transform .14s cubic-bezier(.3,1.6,.6,1)}
 .dial i{position:absolute;left:50%;top:6px;width:5px;height:26%;margin-left:-2.5px;border-radius:3px;background:var(--ink)}
 .dial u{position:absolute;left:50%;top:50%;width:26%;height:26%;margin:-13% 0 0 -13%;border-radius:50%;background:#23262d;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
@@ -979,7 +983,12 @@ function draw(){
   cur.ax.forEach(function(a,i){mv[a.p]=true;if(o[i]!==0){okp[a.p]=false;aligned=false}});
   if(!revealing){
     var nLock=0;for(var p=0;p<3;p++){var now=mv[p]&&okp[p];if(now)nLock++;if(now&&!lockState[p]&&!busy&&!aligned)lockFx(p,nLock);lockState[p]=now}
-    for(var j=0;j<dials.length;j++)if(cur.ax[j])dials[j].parentNode.classList.toggle('locked',lockState[cur.ax[j].p]);
+    // 上下・左右だけの紙では、片方が合ったことも印で知らせる。つまみは固定しない。
+    for(var j=0;j<dials.length;j++)if(cur.ax[j]){
+      var cell=dials[j].parentNode;
+      cell.classList.toggle('axisHit',cur.ax.length<=4&&o[j]===0);
+      cell.classList.toggle('locked',lockState[cur.ax[j].p]);
+    }
   }
   paper.classList.toggle('aligned',aligned);
   if(aligned!==matched)renderHint(aligned);
@@ -1055,17 +1064,24 @@ function useHelp(){
   var c=[];cur.v.forEach(function(v,j){if(v!==cur.sol[j])c.push(j)});
   if(!c.length)return;
   var j=c[rnd(c.length)],cell=dials[j].parentNode;
-  helps--;cur.v[j]=cur.sol[j];dials[j].classList.add('ease');snap(j);
+  clearMiss();helps--;cur.v[j]=cur.sol[j];dials[j].classList.add('ease');snap(j);
+  // 1枚目におたすけから始めても、操作の見本は未調整のつまみに出す。
+  var tip=waitTouch&&cell.querySelector('.tip');
+  if(tip){
+    var next=c.find(function(k){return k!==j});
+    if(next!==undefined)dials[next].appendChild(tip);else tip.remove();
+  }
   cell.classList.add('fix');setTimeout(function(){cell.classList.remove('fix')},700);
   beep(700,.15,'sine',.08,1050);draw();hud();
 }
 function buildKnobs(){
   var box=$('knobs'),n=cur.ax.length;box.innerHTML='';dials=[];
   box.style.gridTemplateColumns='repeat('+(n<=4?n:3)+',1fr)';
-  var d=n<=2?100:(n<=4?74:72);
+  // 4列では画面の左右28px、列間12px、つまみの余白48pxを引いて4等分。
+  var d=n<=2?'100px':n<=4?'min(74px, calc(25vw - 22px))':'72px';
   for(var j=0;j<n;j++){(function(j){
     var cell=document.createElement('div');cell.className='kn';
-    cell.style.setProperty('--c',cur.cols[cur.ax[j].p]);cell.style.setProperty('--d',d+'px');
+    cell.style.setProperty('--c',cur.cols[cur.ax[j].p]);cell.style.setProperty('--d',d);
     var idx=[j];for(var i=0;i<n;i++)if(i!==j&&cur.M[i][j])idx.push(i);
     var tags=idx.map(function(i){var c=cur.cols[cur.ax[i].p];return '<span class="tag" style="background:'+c+';color:'+fgFor(c)+'">'+ICON[cur.ax[i].t]+'</span>'}).join('');
     cell.innerHTML='<div class="dial"><i></i><u></u></div><div class="tags">'+tags+'</div>';
@@ -1075,7 +1091,7 @@ function buildKnobs(){
 function snap(j){dials[j].style.transform='rotate('+(cur.v[j]*STEP)+'deg)'}
 function setV(j,n){
   n=Math.max(-VMAX,Math.min(VMAX,n));if(n===cur.v[j])return false;
-  cur.moves+=Math.abs(n-cur.v[j]);cur.v[j]=n;sTick(Math.abs(offs()[j]));draw();return true;
+  clearMiss();cur.moves+=Math.abs(n-cur.v[j]);cur.v[j]=n;sTick(Math.abs(offs()[j]));draw();return true;
 }
 // つまみ: 指で回す(右回り=＋)。回さずに左右をタップしても1目盛り動く
 function bindKnob(cell,j){
@@ -1151,7 +1167,8 @@ function drawWorkIndex(){
   return bag.pop();
 }
 function newSheet(){
-  if(revealing)$('toast').hidden=true;
+  // 早送り、時間切れ、再挑戦のいずれでも前の紙の札を残さない。
+  if(revealing)$('toast').hidden=true;else clearMiss();
   revealing=false;$('gain').hidden=true;clearJudge();busy=true;var request=++sheetRequest;
 
   var c=cfg(prints);
@@ -1187,6 +1204,7 @@ function newSheet(){
   }).catch(function(){if(!running||request!==sheetRequest)return;busy=false;toast('絵を読み込めませんでした','ng')});
 }
 // 加点は別の要素に出し、札は文字だけに詰める
+function clearMiss(){if($('toast').classList.contains('ng'))toast('','')}
 function toast(msg,cls){
   var t=$('toast'),m=document.createElement('span');m.textContent=msg;
   t.textContent='';t.appendChild(m);t.hidden=!msg;t.className=cls;
