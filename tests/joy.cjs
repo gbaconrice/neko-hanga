@@ -79,9 +79,12 @@ async function main(){
  await idle();
 
  // 結果: 刷った絵が1枚ずつ積み上がり、内訳が1行ずつ加算される。合計は得点と一致する。
- await page.evaluate(()=>window.__pz.setLives(1));
- await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.map(x=>x+3)});await page.click('#bPrint');
- await page.waitForFunction(()=>!window.__pz.state().running);
+ // 1行420ms。DOMの検査時間を含めず、1行目の330msの位置で確かめる。
+ await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+1000)));
+ await page.evaluate(()=>{window.__pz.setLives(1);const c=window.__pz.cur();c.v=c.sol.map(x=>x+3)});
+ const button=await page.locator('#bPrint').boundingBox();
+ await page.mouse.click(button.x+button.width/2,button.y+button.height/2);
+ await page.clock.runFor(320);assert.equal((await st()).running,false);
  s=await st();const total=s.score,sum=Object.values(s.tally).reduce((a,b)=>a+b,0);
  assert.equal(sum,total,'the breakdown adds up to the score '+JSON.stringify(s.tally));assert(!s.tallyDone);
  assert.equal(await page.locator('#stack i canvas').count(),5,'one card per finished print');
@@ -92,6 +95,7 @@ async function main(){
  await page.clock.runFor(4000);
  s=await st();assert(s.tallyDone);assert.equal(Number(await page.locator('#oNum').textContent()),total);assert.equal(await page.locator('#oTally').textContent(),'');
  assert.equal(await page.locator('#stack').count(),0,'the stack turns into the book');assert.equal(await page.locator('#bookSheet').evaluate(e=>e.style.opacity),'');
+ await page.clock.resume();
  // 2回目: 集計はタップで飛ばせる。もう一度あそぶと束は残らない。
  await page.click('#bRetry');await idle();
  for(let i=0;i<2;i++){await align();await page.click('#bPrint');await idle()}
