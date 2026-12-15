@@ -238,5 +238,13 @@
     "catPixels": 26679,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "fold-dough",
+    "frames": 6,
+    "source": "fold-dough/poses.webp",
+    "catPixels": 38059,
+    "front": true,
+    "floor": false
   }
 ]
