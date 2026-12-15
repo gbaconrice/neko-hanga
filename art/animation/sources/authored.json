@@ -286,5 +286,13 @@
     "catPixels": 48143,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "tulip",
+    "frames": 6,
+    "source": "tulip/poses.webp",
+    "catPixels": 14958,
+    "front": false,
+    "floor": false
   }
 ]

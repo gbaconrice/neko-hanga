@@ -50,8 +50,8 @@
   {
     "file": "tulip",
     "frames": 6,
-    "source": "atlas-03.webp",
-    "catPixels": 32016,
+    "source": "tulip/poses.webp",
+    "catPixels": 14958,
     "front": false,
     "floor": false
   },
