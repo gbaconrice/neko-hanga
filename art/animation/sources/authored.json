@@ -190,5 +190,13 @@
     "catPixels": 44083,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "calico-mizuhiki",
+    "frames": 6,
+    "source": "calico-mizuhiki/poses.webp",
+    "catPixels": 27707,
+    "front": true,
+    "floor": false
   }
 ]
