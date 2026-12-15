@@ -156,6 +156,8 @@ async function main(){
   /* ---- フィーバー → ラストチャンス → 結果 → すぐ再挑戦 ---- */
   for(let i=0;i<4;i++)await good();
   s=await st();assert.equal(s.fever,3,'fever is on '+JSON.stringify({g:s.feverGauge,st:s.streak}));assert.equal(await page.locator('#paper.fever').count(),1);
+  // 結果の連打は180ms間隔。処理待ちの実時間まで足すと400msを超え、別のプレイが始まる。
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now()+900)));
   await page.evaluate(()=>window.__pz.setLives(1,true));
   await run(450);await print();await run(330); // ずれたまま刷る → ラストチャンス
   s=await st();assert.equal(s.lastMode,true);assert.equal(s.fever,0);assert.equal(await page.locator('#paper.fever').count(),0,'fever glow ends with the last chance');
@@ -163,16 +165,27 @@ async function main(){
   // 予告の間の操作は何も起こさない
   for(let i=0;i<3;i++){await print();await page.evaluate(()=>{const k=knob(0,0);pe(k.cell,'pointerdown',1,k.x,k.y);pe(k.cell,'pointerup',1,k.x,k.y)});await run(120)}
   await page.evaluate(()=>{vis(true);vis(false)}); // 予告の途中で隠れて戻る
-  await run(1500);await idle();
-  s=await st();assert.equal(s.lastMode,true);assert.equal(s.lives,0);assert.equal(s.tMax,5);assert.equal(await page.locator('#lastBanner').isHidden(),true);
+  // 予告と紙送りが終わった直後、まだ連打を受け流す間に開始する。
+  await run(1160);await idle();
+  s=await st();assert.equal(s.guarded,true,'the last sheet just appeared'+tag);assert.equal(s.lastMode,true);assert.equal(s.lives,0);assert.equal(s.tMax,5);assert.equal(await page.locator('#lastBanner').isHidden(),true);
   assert.deepEqual(await page.evaluate(()=>window.__pz.cur().v),[0,0],'input during the banner did not move the last-chance sheet');
   // あわてて「刷る」を押し続ける → 時間切れ → 結果。押し続けても結果は飛ばされない
   const pb=await box('#bPrint'),px=pb.x+pb.width/2,py=pb.y+pb.height/2; // 結果に替わっても同じ場所を押し続ける
   // 「刷る」の左端は、結果画面では「タイトルへ」に重なる。中央は「もう一度あそぶ」に重なる
-  for(let i=0;i<40;i++){await tap(i%2?pb.x+6:px,py);await run(180)}
+  const earned=s.score,heldAt=await page.evaluate(()=>performance.now());
+  assert.deepEqual(await page.evaluate(()=>window.__posts),[],'no score before the last sheet ends'+tag);
+  let resultSeen=false;
+  for(let i=0;i<40;i++){
+   await tap(i%2?pb.x+6:px,py);await run(180);
+   const over=await on('over');
+   if(i===22)assert(!over&&(await st()).lastMode,'rapid taps do not misprint the last sheet'+tag);
+   if(resultSeen)assert(over,'rapid taps do not start a new run'+tag);
+   resultSeen=over;
+  }
+  assert.equal(await page.evaluate(()=>performance.now())-heldAt,7200,'continuous taps stay 180ms apart'+tag);
   assert.equal(await on('over'),true,'the result stays while the player keeps tapping'+tag);
   s=await st();assert.equal(s.running,false);assert.equal(s.music,false);
-  assert.equal((await page.evaluate(()=>window.__posts)).length,1,'the score is sent once');
+  assert.deepEqual(await page.evaluate(()=>window.__posts),[earned],'the earned score is sent exactly once'+tag);
   await page.evaluate(()=>{vis(true);vis(false)});assert.equal((await st()).music,false,'returning on the result screen does not start the music');
   // 手を止めてから「もう一度あそぶ」を2度押し
   await run(450);p=await low('#bRetry');
@@ -183,6 +196,7 @@ async function main(){
   assert.equal((await st()).music,true);
 
   /* ---- 音の切り替えが遷移のあとも保たれる ---- */
+  await page.clock.resume();
   await page.locator('#mute').tap();
   assert.equal(await page.locator('#mute').getAttribute('aria-pressed'),'false');assert.equal((await st()).music,false);
   await page.evaluate(()=>window.__pz.setLives(1)); // ラストチャンスなしで終わらせる

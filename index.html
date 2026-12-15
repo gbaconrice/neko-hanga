@@ -367,12 +367,14 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 #check .row{flex:none}
 /* ---------- 仕上げ: 結果(絵本) ---------- */
 #bookPage{position:relative}
-#bookBest{position:absolute;left:-6px;top:12px;z-index:3;padding:4px 12px 5px;border-radius:0 6px 6px 0;background:#cf5f50;color:var(--paper);font-size:12px;font-weight:900;letter-spacing:.08em;box-shadow:0 3px 0 rgba(0,0,0,.25);pointer-events:none}
+#bookBest{position:absolute;left:8px;bottom:100%;z-index:3;padding:0 10px;line-height:20px;white-space:nowrap;border-radius:6px 6px 0 0;background:#cf5f50;color:var(--paper);font-size:12px;font-weight:900;letter-spacing:.08em;pointer-events:none}
 #bookBest[hidden]{display:none}
 #bookFoot .meta{display:flex;justify-content:center;align-items:baseline;gap:10px}
-#bookPts{font-size:12px;font-weight:900;color:#cf5f50}
-#bookTags{font-size:10.5px;font-weight:700;color:#9a8f77}
-#over .head{display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0 8px}
+#bookPts{font-size:12px;font-weight:900;color:#a94436}
+#bookTags{font-size:10.5px;font-weight:700;color:#695f50}
+/* 集計と次の目標・前回比較は同時に表示されない。絵本に使える高さを保つ。 */
+#over .head{display:grid;grid-template-columns:100%;justify-items:center;align-content:center;gap:4px;padding:2px 0 8px}
+#oTally,#oCompare{grid-area:3/1}
 #over .top{display:flex;align-items:center;justify-content:center;gap:14px}
 #over .rank{min-height:0;margin:0;padding:3px 10px 4px;border:2px solid var(--accent);border-radius:7px;color:var(--accent);font-size:15px;font-weight:900;letter-spacing:.12em;transform:rotate(-5deg)}
 #over .head .num{font-size:44px;font-weight:900;line-height:1;color:var(--paper)}
@@ -382,30 +384,31 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 .stats li{display:flex;flex:none;align-items:baseline;gap:5px;padding:3px 10px;border-radius:999px;background:#1c302e;font-size:11px;color:var(--sub);font-weight:700;white-space:nowrap}
 .stats b{font-size:14px;font-weight:900;color:var(--paper)}
 .stats li[hidden]{display:none}
-#book{align-items:center;justify-content:center;gap:0;padding:2px 0 10px}
-#bookSheet{display:flex;flex-direction:column;background:var(--paper);border-radius:3px 8px 8px 3px;box-shadow:3px 2px 0 #e6dfcb,6px 4px 0 #cfc6ad,9px 6px 0 #a89c80,0 12px 24px rgba(0,0,0,.4);position:relative}
+#book{align-items:center;justify-content:center;gap:0;padding:22px 0 10px}
+#bookSheet{display:flex;flex-direction:column;min-width:min(236px,100% - 18px);background:var(--paper);border-radius:3px 8px 8px 3px;box-shadow:3px 2px 0 #e6dfcb,6px 4px 0 #cfc6ad,9px 6px 0 #a89c80,0 12px 24px rgba(0,0,0,.4);position:relative}
 #bookSheet::before{content:'';position:absolute;left:0;top:0;bottom:0;width:14px;background:linear-gradient(90deg,rgba(56,43,51,.28),rgba(56,43,51,0));pointer-events:none;z-index:2;border-radius:3px 0 0 3px}
 #bookSheet[hidden]{display:none}
-#bookStage{flex:none;display:block;perspective:none}
+#bookStage{flex:none;display:flex;justify-content:center;perspective:none}
 #bookPage{box-shadow:none;background:var(--paper)}#bookPage::after{display:none}
 #bookSheet.turnNext #bookPage,#bookSheet.turnPrev #bookPage{animation:pageIn .3s cubic-bezier(.2,.8,.3,1)}
 #bookSheet.turnPrev #bookPage{animation-name:pageInBack}
 @keyframes pageIn{from{opacity:0;transform:translateX(26px)}}
 @keyframes pageInBack{from{opacity:0;transform:translateX(-26px)}}
-#bookFoot{display:flex;align-items:center;gap:8px;height:58px;padding:0 10px 2px 16px;border-top:1px dashed #d8cfb8}
+#bookFoot{position:relative;display:flex;align-items:center;gap:4px;height:70px;padding:20px 9px 4px 13px;border-top:1px dashed #d8cfb8}
 #bookFoot .cap{flex:1;min-width:0;text-align:center}
-#bookName{min-height:0;font-size:15px;font-weight:700;color:#2f4f4b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#bookCount{min-width:0;font-size:11px;font-weight:700;color:#9a8f77;letter-spacing:.08em}
-.pageArrow{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:0;border-radius:50%;background:#2f615b;color:var(--paper);box-shadow:0 3px 0 #1d423e;padding:0}
+#bookName{position:absolute;top:2px;left:8px;right:6px;line-height:18px;min-height:0;font-size:14px;font-weight:700;color:#2f4f4b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bookCount{min-width:0;font-size:11px;font-weight:700;color:#695f50;letter-spacing:.08em}
+.pageArrow{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:50%;background:#2f615b;color:var(--paper);box-shadow:0 3px 0 #1d423e;padding:0}
 .pageArrow svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .pageArrow:active{transform:translateY(2px);box-shadow:0 1px 0 #1d423e;background:#2f615b}
 .pageArrow:disabled{opacity:.22;box-shadow:none;transform:none}
 #bookEmpty{margin:0}
+#bookEmpty img{display:block;width:84px;height:84px;object-fit:contain;margin:0 auto 10px}
 @media(max-height:690px){.hud{height:52px}.count b{font-size:26px}#hint{height:20px;font-size:12px}.bar{margin:2px 0 3px}#logo{font-size:38px}#stamp{width:30px;height:30px;right:-30px}.how{font-size:12px;line-height:1.55}#over .head .num{font-size:36px}}
 @media(prefers-reduced-motion:reduce){#lives.last .paw:not(.spent){animation:none}}
 @media(prefers-reduced-motion:reduce){#logo.play span,#logo.play #stamp,#combo.up,#bookSheet.turnNext #bookPage,#bookSheet.turnPrev #bookPage{animation:none}}
 /* 結果の絵本: 枚数と得点は折り返さない。見どころが入りきらないときは次の行へ送り、それでも長ければ末尾を省く */
-#bookFoot .meta{flex-wrap:wrap;gap:0 10px}
+#bookFoot .meta{flex-wrap:wrap;gap:0 6px}
 #bookCount,#bookPts{flex:none;white-space:nowrap}
 #bookTags{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 加点の知らせ: 項目が多いときは画面の外へはみ出さず、項目の切れ目で折り返す */
@@ -532,8 +535,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
   #book{grid-area:1/2/3/3}
   #bookSheet{min-width:min(94%,256px)}
   #bookStage{display:grid;place-items:center}
-  #bookName{font-size:12px}#bookFoot{gap:5px;padding:0 7px 2px 13px}
-  #bookFoot .pageArrow{width:44px;height:44px}
+  #bookName{font-size:12px}#bookFoot{padding-left:12px;padding-right:7px}
 }
 @media(orientation:landscape) and (min-width:540px) and (max-height:345px){
   #app{padding-top:calc(var(--top) + 2px)}
@@ -554,6 +556,21 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
   #over .row{gap:6px}
   #oCompare,#oTally{font-size:11px}
   .stats li{padding:3px 6px;gap:3px}
+}
+@media(min-width:460px) and (max-height:490px) and (max-width:539px){
+  #over.on{display:grid;grid-template-columns:minmax(0,1fr) 234px;grid-template-rows:minmax(0,1fr) 46px;column-gap:12px}
+  #over .head{padding:0;gap:3px}
+  #over .top{gap:8px}
+  #over .rank{font-size:12px;padding:3px 6px}
+  #over .head .num{font-size:28px}
+  #over .stats{gap:3px}
+  #over .stats li{font-size:10px;padding:2px 5px;gap:3px}
+  #over .stats b{font-size:12px}
+  #oTally,#oCompare{font-size:12px}
+  #over>.row{gap:5px;align-items:center}
+  #over>.row button{font-size:12px;height:44px;padding:0 2px;white-space:nowrap}
+  #bookSheet{min-width:228px}
+  #over #book{grid-area:1/2/3/3}
 }
 </style>
 </head>
@@ -619,10 +636,11 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
     </div>
     <section id="book" aria-label="完成した絵本">
       <div id="bookSheet">
-        <div id="bookStage"><div id="bookPage"><canvas id="bookCanvas" role="img"></canvas><span id="bookBest" hidden>いちばんの一枚</span></div></div>
+        <span id="bookBest" hidden>いちばんの一枚</span>
+        <div id="bookStage"><div id="bookPage"><canvas id="bookCanvas" role="img"></canvas></div></div>
         <div id="bookFoot"><button id="bookPrev" class="pageArrow" aria-label="前のページ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><div class="cap"><div id="bookName"></div><div class="meta"><span id="bookCount" aria-live="polite"></span><span id="bookPts"></span><span id="bookTags"></span></div></div><button id="bookNext" class="pageArrow" aria-label="次のページ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button></div>
       </div>
-      <p id="bookEmpty" hidden>完成した絵はありません</p>
+      <p id="bookEmpty" hidden><img id="bookCompanion" alt="" draggable="false">完成した絵はありません</p>
     </section>
     <div class="row">
       <button class="sub" id="bHome">タイトルへ</button>
@@ -1466,7 +1484,7 @@ function countUp(el,n){
 var sheetRequest=0,bookIndex=0,bookTarget=0,bookRequest=0,bookStarted=0,bookFrame=-1;
 function bookVisible(){return $('over').classList.contains('on')}
 function fitBook(){
-  var r=$('book').getBoundingClientRect(),s=Math.max(40,Math.floor(Math.min(r.width-18,r.height-58-22))),c=$('bookCanvas'),d=Math.min(2,window.devicePixelRatio||1);
+  var r=$('book').getBoundingClientRect(),s=Math.max(40,Math.floor(Math.min(r.width-18,r.height-70-36))),c=$('bookCanvas'),d=Math.min(2,window.devicePixelRatio||1);
   $('bookSheet').style.width=s+'px';$('bookPage').style.width=$('bookPage').style.height=s+'px';c.width=c.height=Math.round(s*d);bookFrame=-1;
 }
 function drawBook(ts){
@@ -1488,6 +1506,7 @@ function bookTurn(index,animate){
 }
 function openBook(){
   bookRequest++;bookIndex=0;bookTarget=0;bookFrame=-1;$('bookSheet').hidden=!works.length;$('bookEmpty').hidden=!!works.length;
+  if(!works.length)$('bookCompanion').src=$('companionHud').src;
   $('bookName').textContent='';$('bookCount').textContent='';$('bookPts').textContent='';$('bookTags').textContent='';$('bookBest').hidden=true;$('bookPrev').disabled=true;$('bookNext').disabled=true;
   if(works.length)bookTurn(0,false);
 }
