@@ -222,5 +222,13 @@
     "catPixels": 32892,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "ragdoll-breadbag",
+    "frames": 6,
+    "source": "ragdoll-breadbag/poses.webp",
+    "catPixels": 26088,
+    "front": false,
+    "floor": false
   }
 ]
