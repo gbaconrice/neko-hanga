@@ -498,8 +498,8 @@
   {
     "file": "tuxedo-bench",
     "frames": 6,
-    "source": "atlas-31.webp",
-    "catPixels": 26987,
+    "source": "tuxedo-bench/poses.webp",
+    "catPixels": 26985,
     "front": true,
     "floor": true
   },
