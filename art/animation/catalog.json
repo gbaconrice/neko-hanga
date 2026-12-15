@@ -1050,8 +1050,8 @@
   {
     "file": "calico-mizuhiki",
     "frames": 6,
-    "source": "atlas-62.webp",
-    "catPixels": 27900,
+    "source": "calico-mizuhiki/poses.webp",
+    "catPixels": 27707,
     "front": true,
     "floor": false
   },
