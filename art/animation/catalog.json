@@ -610,8 +610,8 @@
   {
     "file": "british-goldfish",
     "frames": 6,
-    "source": "atlas-38.webp",
-    "catPixels": 38102,
+    "source": "british-goldfish/poses.webp",
+    "catPixels": 48143,
     "front": true,
     "floor": false
   },
