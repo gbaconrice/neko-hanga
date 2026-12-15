@@ -166,5 +166,13 @@
     "catPixels": 39410,
     "front": false,
     "floor": true
+  },
+  {
+    "file": "guitar",
+    "frames": 6,
+    "source": "guitar/poses.webp",
+    "catPixels": 28753,
+    "front": true,
+    "floor": false
   }
 ]
