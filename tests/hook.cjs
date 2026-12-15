@@ -123,7 +123,9 @@ async function main(){
  await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.map(x=>x+3)});await page.click('#bPrint');
  await page.waitForFunction(()=>!window.__pz.state().running);
  await page.clock.runFor(5000);
- assert.equal(await page.locator('#oCompare').textContent(),'','no comparison on the first game');
+ const goal=await page.locator('#oCompare').textContent();
+ assert.match(goal,/^次は[0-9]+枚で/,'show the next full-run goal, not a comparison');
+ assert.equal(goal,'次は12枚で職人');
  const first=(await st()).score;
  assert.equal(await page.evaluate(()=>window.scoreMessages.length),1);
 
