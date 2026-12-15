@@ -182,5 +182,13 @@
     "catPixels": 26985,
     "front": true,
     "floor": true
+  },
+  {
+    "file": "bengal-leap",
+    "frames": 6,
+    "source": "bengal-leap/poses.webp",
+    "catPixels": 44083,
+    "front": false,
+    "floor": false
   }
 ]
