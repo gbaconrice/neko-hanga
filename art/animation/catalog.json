@@ -818,8 +818,8 @@
   {
     "file": "siamese-windowfamily",
     "frames": 6,
-    "source": "atlas-51.webp",
-    "catPixels": 25357,
+    "source": "siamese-windowfamily/poses.webp",
+    "catPixels": 26574,
     "front": true,
     "floor": false
   },
