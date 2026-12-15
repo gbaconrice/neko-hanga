@@ -37,6 +37,40 @@ const {chromium}=require('playwright');
   assert.equal(await p.evaluate(()=>visualViewport.scale),initial.scale);
   await p.tap('#bPrint'); // intentionally unaligned: native button click must still fire
   assert.equal(await p.evaluate(()=>window.__pz.state().lives),2);
+  // おたすけで合わせたつまみを、前の指や回転の勢いで動かし直さない。
+  for(const held of [false,true]){
+   const t=await b.newPage({viewport:{width:320,height:568},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+   t.on('pageerror',e=>errors.push(e.message));
+   await t.route('https://cdn.gravity.place/**',r=>r.abort());
+   await t.clock.install();
+   await t.goto('http://127.0.0.1:4173/?debug=1');
+   await t.waitForFunction(()=>window.__pz?.state().artReady);
+   await startWithCompanion(t,{touch:true,waitForGuard:true});
+   await t.waitForFunction(()=>{const s=window.__pz.state();return s.running&&!s.busy&&!s.guarded});
+   await t.clock.pauseAt(new Date(await t.evaluate(()=>Date.now())+1000));
+   const box=await t.locator('.kn .dial').first().boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2,r=box.width*.36;
+   const other=await t.locator('.kn .dial').nth(1).boundingBox(),help=await t.locator('#bHelp').boundingBox();
+   const sol=await t.evaluate(()=>window.__pz.cur().sol);
+   for(let i=0;i<Math.abs(sol[1]);i++)await t.touchscreen.tap(other.x+other.width*(sol[1]>0?.75:.25),other.y+other.height/2);
+   const value=()=>t.evaluate(()=>window.__pz.cur().v.slice()),check=()=>t.evaluate(()=>{const s=window.__pz.state();return [s.helps,s.spinning,s.focus]});
+   assert.deepEqual(await value(),[0,sol[1]]);
+   if(held){
+    await t.mouse.move(cx+r,cy);await t.mouse.down();assert((await check())[2]);
+   }else{
+    const cdp=await t.context().newCDPSession(t);
+    const touch=(type,a)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:a==null?[]:[{x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)}]});
+    await touch('touchStart',0);
+    for(let i=1;i<=6;i++){await t.clock.runFor(20);await touch('touchMove',-Math.sign(sol[0])*i*Math.PI/10)}
+    await touch('touchEnd');assert.equal((await check())[1],1,'a real flick is still moving');
+   }
+   await t.touchscreen.tap(help.x+help.width/2,help.y+help.height/2);
+   assert.equal((await check())[0],0,'only one charge spent');assert.deepEqual(await value(),sol);
+   if(held)await t.mouse.up();
+   await t.clock.runFor(1000);
+   assert.deepEqual(await check(),[0,0,null]);assert.deepEqual(await value(),sol,held?'old finger released after help':'old momentum after help');
+   await t.touchscreen.tap(cx+r,cy);assert.deepEqual(await value(),[sol[0]+1,sol[1]],'a new touch can move the same dial');
+   await t.close();
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS: mobile rapid right/left taps, unchanged zoom scale, cancelable touch defaults, circular touch drag, button activation.');
  }finally{await b.close()}
