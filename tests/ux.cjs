@@ -55,6 +55,12 @@ async function main(){
   await page.click('#bRetry');await end();
   assert.equal(await page.locator('#oCompare').textContent(),'前回と同じ点','a tie with the best does not say 0 points to go'+tag);
 
+  // 刷れなかった回も選んだ相棒が見える。絵本には作品を追加しない。
+  assert(await page.locator('#bookCompanion').isVisible());
+  assert(await page.evaluate(()=>{const img=document.querySelector('#bookCompanion');return img.naturalWidth>0&&img.currentSrc===document.querySelector('#companionHud').src}));
+  assert(await page.locator('#bookSheet').isHidden());
+  assert.equal(await page.evaluate(()=>window.__pz.works().length),0);
+
   /* ---- 注文の行は出ない。案内がない紙では空 ---- */
   await page.click('#bRetry');await idle();
   assert.equal(await hint(),'つまみを回して、＋印を重ねましょう');
@@ -131,7 +137,23 @@ async function main(){
   assert(cap.tags.h<=20,'the highlights stay on one line '+JSON.stringify(cap)+tag);
   assert(cap.name.t>=cap.foot.t-1&&cap.tags.b<=cap.foot.b+1,'the caption stays inside the foot of the page '+JSON.stringify(cap)+tag);
   assert(cap.count.l>=cap.cap.l-1&&cap.pts.r<=cap.cap.r+1&&cap.tags.l>=cap.cap.l-1&&cap.tags.r<=cap.cap.r+1,'the caption does not run under the page buttons '+JSON.stringify(cap)+tag);
-  if(w>=390)assert.equal(cap.cut,false,'highlights are not cut on a regular phone '+cap.text);
+  assert.equal(cap.cut,false,'highlights are not cut '+cap.text+tag);
+  // いちばんの一枚と長い作品名、3桁のページ番号・加点・見どころが重ならない。
+  const bookLayout=await page.evaluate(async()=>{
+   const q=window.__pz,all=q.works(),best=all.reduce((i,v,j)=>v.pts>all[i].pts?j:i,0);
+   await q.bookTurn(best,false);
+   const el=id=>document.getElementById(id),box=id=>el(id).getBoundingClientRect();
+   const sample={bookCount:'100 / 125',bookName:'★ パン生地のそばでひと休み',bookPts:'+1234点',bookTags:'フィーバー・めろめろ'};
+   const old={};for(const [id,v] of Object.entries(sample)){old[id]=el(id).textContent;el(id).textContent=v}
+   const result={ribbon:box('bookBest').height>0&&box('bookBest').bottom<=box('bookCanvas').top,
+    fits:Object.keys(sample).every(id=>el(id).scrollWidth<=el(id).clientWidth+1),
+    arrows:['bookPrev','bookNext'].every(id=>box(id).width>=44&&box(id).height>=44),
+    rows:box('bookName').bottom<=box('bookCount').top&&box('bookTags').bottom<=box('bookFoot').bottom&&box('bookFoot').bottom<=box('bRetry').top};
+   for(const [id,v] of Object.entries(old))el(id).textContent=v;
+   return result;
+  });
+  assert(Object.values(bookLayout).every(Boolean),'the book remains readable '+JSON.stringify(bookLayout)+tag);
+  assert(await page.locator('#bookCompanion').isHidden());
   // 見どころが1つのページは、これまでどおり1行
   const plain=works.findIndex(n=>n===1);
   if(plain>=0){await page.evaluate(i=>window.__pz.bookTurn(i,false),plain);await run(300);
