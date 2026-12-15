@@ -278,5 +278,13 @@
     "catPixels": 31282,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "british-goldfish",
+    "frames": 6,
+    "source": "british-goldfish/poses.webp",
+    "catPixels": 48143,
+    "front": true,
+    "floor": false
   }
 ]
