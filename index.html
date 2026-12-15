@@ -1064,7 +1064,7 @@ function useHelp(){
   var c=[];cur.v.forEach(function(v,j){if(v!==cur.sol[j])c.push(j)});
   if(!c.length)return;
   var j=c[rnd(c.length)],cell=dials[j].parentNode;
-  clearMiss();helps--;cur.v[j]=cur.sol[j];dials[j].classList.add('ease');snap(j);
+  clearMiss();cell.stopMotion();helps--;cur.v[j]=cur.sol[j];dials[j].classList.add('ease');snap(j);
   // 1枚目におたすけから始めても、操作の見本は未調整のつまみに出す。
   var tip=waitTouch&&cell.querySelector('.tip');
   if(tip){
@@ -1096,6 +1096,11 @@ function setV(j,n){
 // つまみ: 指で回す(右回り=＋)。回さずに左右をタップしても1目盛り動く
 function bindKnob(cell,j){
   var st=null,spin=null,dial=cell.firstChild;
+  // おたすけの前に始まったドラッグと慣性だけ止める。別のつまみで押している版は残す。
+  cell.stopMotion=function(){
+    if(st&&focus===st.focus)focus=null;
+    st=null;spin=null;
+  };
   function ok(){return running&&!busy&&cur&&cell.isConnected}
   cell.addEventListener('pointerdown',function(e){
     if(!ok()||performance.now()<screenUntil)return;e.preventDefault();try{cell.setPointerCapture(e.pointerId)}catch(_){}
@@ -1104,7 +1109,7 @@ function bindKnob(cell,j){
     st={id:e.pointerId,cx:r.left+r.width/2,cy:r.top+r.height/2,a:null,acc:0,base:cur.v[j],moved:false,log:[]};
     dial.classList.remove('ease');
     // 触っている間は、このつまみで動く版をはっきり、動かない版を少し薄く見せる
-    focus=[0,0,0];cur.ax.forEach(function(a,i){if(i===j||cur.M[i][j])focus[a.p]=1});
+    st.focus=focus=[0,0,0];cur.ax.forEach(function(a,i){if(i===j||cur.M[i][j])focus[a.p]=1});
     if(waitTouch){waitTouch=false;var tp=document.querySelector('.tip');if(tp)tp.parentNode.removeChild(tp)}
     draw();
   });
@@ -1130,7 +1135,7 @@ function bindKnob(cell,j){
     var v=(lg[n-1][1]-lg[k][1])/dt;if(Math.abs(v)<SPIN_MIN)return false;
     spin={v:Math.max(-SPIN_MAX,Math.min(SPIN_MAX,v)),acc:st.acc,base:st.base,t:now};spinning++;
     var me=spin;requestAnimationFrame(function step(ts){
-      if(spin!==me||!ok()){spinning--;if(spin===me)spin=null;if(cell.isConnected&&cur&&cur.v[j]!==undefined){dial.classList.add('ease');snap(j)}return}
+      if(spin!==me||!ok()){spinning--;if(spin===me)spin=null;if(!st&&!spin&&cell.isConnected&&cur&&cur.v[j]!==undefined){dial.classList.add('ease');snap(j)}return}
       var d=Math.min(50,Math.max(0,ts-me.t));me.t=ts;me.acc+=me.v*d;me.v*=Math.exp(-d/SPIN_TAU);
       var lim=VMAX*STEP+12,lo=-lim-me.base*STEP,hi=lim-me.base*STEP;if(me.acc<lo||me.acc>hi){me.acc=Math.max(lo,Math.min(hi,me.acc));me.v=0}
       setV(j,me.base+Math.round(me.acc/STEP));dial.style.transform='rotate('+(me.base*STEP+me.acc)+'deg)';
