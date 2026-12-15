@@ -66,8 +66,8 @@
   {
     "file": "boat",
     "frames": 6,
-    "source": "atlas-04.webp",
-    "catPixels": 28812,
+    "source": "boat/poses.webp",
+    "catPixels": 26679,
     "front": false,
     "floor": false
   },
