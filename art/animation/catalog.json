@@ -762,8 +762,8 @@
   {
     "file": "ragdoll-breadbag",
     "frames": 6,
-    "source": "atlas-47.webp",
-    "catPixels": 32130,
+    "source": "ragdoll-breadbag/poses.webp",
+    "catPixels": 26088,
     "front": false,
     "floor": false
   },
