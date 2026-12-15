@@ -62,8 +62,12 @@ async function main(){
   assert.equal(await page.evaluate(()=>performance.now())-tappedAt,150,'tap stays inside the guard'+tag);
   assert.equal(await modal.count(),1,'an early tap on a real option is held back'+tag);
   assert.equal((await st()).running,false);
-  await page.clock.resume();await run(450);const cb=await box(choice),cx=cb.x+cb.width/2,cy=cb.y+cb.height/2;
-  await tap(cx,cy);await run(150);await tap(cx,cy);await run(100);await idle();
+  await run(450);const cb=await box(choice),cx=cb.x+cb.width/2,cy=cb.y+cb.height/2;
+  const selectionAt=await page.evaluate(()=>performance.now());
+  await tap(cx,cy);await run(150);await tap(cx,cy);await run(100);
+  // 画像の読み込みは実時間で待ち、連打の判定時計には足さない。
+  await page.locator('.kn').first().waitFor({state:'attached'});
+  assert.equal(await page.evaluate(()=>performance.now())-selectionAt,250,'the second tap stays inside the new-screen guard'+tag);
   assert.equal(await modal.count(),0);
   assert.equal(await page.locator('.paw svg[data-cat-id="white"]').count(),3);
   assert.equal(await page.locator('#companionHud').getAttribute('alt'),'相棒：白猫');
@@ -77,6 +81,7 @@ async function main(){
   // おたすけ側(左寄り)に当たっても使われない
   const hb=await box('#bHelp');await tap(hb.x+hb.width/2,hb.y+hb.height/2);
   assert.equal((await st()).helps,1,'a stray tap right after the start does not spend the help'+tag);
+  await page.clock.resume();
   // つまみは待たせない: 紙が出た直後でも回せる
   await run(450);await good();await idle();
   let v=await page.evaluate(()=>{const k=knob(0,0),v0=window.__pz.cur().v[0];pe(k.cell,'pointerdown',1,k.x,k.y);pe(k.cell,'pointerup',1,k.x,k.y);return [v0,window.__pz.cur().v[0],window.__pz.state().guarded]});
@@ -196,6 +201,37 @@ async function main(){
   assert.equal(m2.music,false,'returning from the background keeps the sound off');assert.equal(m2.musicNotes,m.musicNotes);assert.equal(m2.audioPlayed,m.audioPlayed,'no voice while muted');
   await page.locator('#mute').tap();
   assert.equal(await page.locator('#mute').getAttribute('aria-pressed'),'true');assert.equal((await st()).music,true,'unmuting brings the music back');
+  await page.context().close();
+ }
+ // 横画面でタイトルから絵本まで通す。上部アプリ余白は空け、拡大せず操作できる。
+ for(const [width,height] of [[568,320],[740,360]]){
+  const page=await open(width,height);
+  async function bounds(selectors){
+   const rects=await page.evaluate(sel=>Array.from(document.querySelectorAll(sel)).map(el=>{
+    const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,button:el.matches('button,.kn'),id:el.id||el.className};
+   }),selectors);
+   for(const [i,r] of rects.entries()){
+    assert(r.width&&r.height&&r.left>=0&&r.right<=width&&r.top>=74&&r.bottom<=height,JSON.stringify(r));
+    if(r.button)assert(Math.min(r.width,r.height)>=44,'small target '+JSON.stringify(r));
+    for(const q of rects.slice(i+1))assert(r.left>=q.right||r.right<=q.left||r.top>=q.bottom||r.bottom<=q.top,'overlap '+JSON.stringify([r,q]));
+   }
+  }
+  await bounds('#bStart,#logo,#who,.how,#hero');
+  await page.tap('#bStart');await page.clock.runFor(460);
+  await bounds('#companionChoices button,#companionCancel,#companionHint,#companionHeading');
+  await page.tap('#companionChoices [data-cat-id="white"]');
+  const ready=async()=>{await page.waitForFunction(()=>{const s=window.__pz.state();return s.running&&!s.busy});await page.clock.runFor(500)};
+  await ready();
+  const game='#paper,.kn,#bHelp,#bPrint,#mute,.bar,#hint';
+  await bounds(game);
+  await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice();window.__pz.setPrints(14)});
+  await page.tap('#bPrint');await page.clock.runFor(850);await bounds('#paper,.judge,#bHelp,#bPrint');
+  await page.tap('#bPrint');await ready();await bounds(game);
+  assert.equal(await page.locator('.kn').count(),6);
+  await page.evaluate(()=>window.__pz.setLives(1));await page.tap('#bPrint');await page.clock.runFor(4400);
+  await bounds('#bookSheet,.head,#bRetry,#bHome');
+  await page.tap('#bRetry');await ready();await bounds(game);
+  assert.equal(await page.evaluate(()=>window.__posts.length),1);
   await page.context().close();
  }
  assert.deepEqual(errors,[]);
