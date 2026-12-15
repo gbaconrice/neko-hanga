@@ -51,7 +51,7 @@ async function main(){
   assert.equal(await page.locator('.kn:not(.axisHit) .tip').count(),1);
   assert.equal((await st()).waitTouch,true);
   await end();
-  assert.equal(await page.locator('#oCompare').textContent(),'');
+  assert.equal(await page.locator('#oCompare').textContent(),'まずは1枚刷ってみよう');
   await page.click('#bRetry');await end();
   assert.equal(await page.locator('#oCompare').textContent(),'前回と同じ点','a tie with the best does not say 0 points to go'+tag);
 
