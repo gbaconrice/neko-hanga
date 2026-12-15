@@ -842,8 +842,8 @@
   {
     "file": "fold-siblings",
     "frames": 6,
-    "source": "atlas-52.webp",
-    "catPixels": 34758,
+    "source": "fold-siblings/poses.webp",
+    "catPixels": 35976,
     "front": false,
     "floor": false
   },

@@ -326,5 +326,13 @@
     "catPixels": 31632,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "fold-siblings",
+    "frames": 6,
+    "source": "fold-siblings/poses.webp",
+    "catPixels": 35976,
+    "front": false,
+    "floor": false
   }
 ]
