@@ -358,5 +358,13 @@
     "catPixels": 29784,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "calico-tabby-water",
+    "frames": 6,
+    "source": "calico-tabby-water/poses.webp",
+    "catPixels": 36058,
+    "front": true,
+    "floor": false
   }
 ]
