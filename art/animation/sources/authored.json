@@ -214,5 +214,13 @@
     "catPixels": 17174,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "norwegian-airship",
+    "frames": 6,
+    "source": "norwegian-airship/poses.webp",
+    "catPixels": 32892,
+    "front": true,
+    "floor": false
   }
 ]
