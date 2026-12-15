@@ -15,7 +15,6 @@ async function main(){
  await page.waitForFunction(()=>window.__pz?.state().artReady);await page.evaluate(()=>window.__pz.tapGuard(0));
  const st=()=>page.evaluate(()=>window.__pz.state());
  const idle=()=>page.waitForFunction(()=>{const s=window.__pz.state();return s.running&&!s.busy});
- const align=()=>page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice()});
 
  await startWithCompanion(page);await idle();
 
@@ -24,18 +23,33 @@ async function main(){
  let s=await st();assert(s.music,'music box starts with the game');assert(s.musicNotes>0,'notes are scheduled');
 
  // 1. ローラー: 刷った直後は左から完成図に替わり、右はまだ合わせた版のまま。
- await align();
- const px=await page.locator('#cv').evaluate(c=>c.width);
- const pick=x=>page.locator('#cv').evaluate((c,x)=>{const d=c.getContext('2d').getImageData(x,Math.round(c.height*.03),1,1).data;return Math.abs(d[0]-245)+Math.abs(d[1]-239)+Math.abs(d[2]-222)},x);
- await page.click('#bPrint');
+ // 淡い絵の隅は紙と同色でもよいので、任意の1画素ではなく左右の帯全体を確認する。
+ const moves=await page.evaluate(()=>window.__pz.cur().sol);
+ for(const [j,n] of moves.entries()){
+  const k=await page.locator('.kn .dial').nth(j).boundingBox();
+  for(let i=0;i<Math.abs(n);i++)await page.mouse.click(k.x+k.width*(n>0?.8:.2),k.y+k.height/2);
+ }
+ assert.equal(await page.locator('#paper.aligned').count(),1);
+ const press=await page.locator('#bPrint').boundingBox();
+ await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+1000));
+ const part=side=>page.locator('#cv').evaluate((c,side)=>{
+  const z=window.__pz,w=c.width,h=c.height,g=c.getContext('2d'),band=Math.ceil(w/8);
+  if(side==='before'){window.right=g.getImageData(w-band,0,band,h).data;return}
+  const expected=z.frame(z.cur().va,w,side==='during'?0:.62).getContext('2d');
+  const same=(x,n,wanted)=>g.getImageData(x,0,n,h).data.every((p,i)=>p===wanted[i]);
+  if(side==='during')return [same(0,band,expected.getImageData(0,0,band,h).data),same(w-band,band,window.right)];
+  return same(0,w,expected.getImageData(0,0,w,h).data);
+ },side);
+ await part('before');
+ await page.mouse.click(press.x+press.width/2,press.y+press.height/2);
  assert.equal(await page.locator('#paper .roller').count(),1,'a roller crosses the paper');
- await page.clock.runFor(190);
+ await page.clock.runFor(210);
  s=await st();assert(s.roll>0&&s.roll<1,'the roller is midway '+s.roll);
- assert((await pick(Math.round(px*.04)))>30,'the left side already shows the finished art');
- assert((await pick(Math.round(px*.96)))<12,'the right side is still the plain plate');
- await page.clock.runFor(400);
+ assert.deepEqual(await part('during'),[true,true],'finished left, matched preview right');
+ await page.clock.runFor(410);
  assert.equal((await st()).roll,1);assert.equal(await page.locator('#paper .roller').count(),0,'the roller leaves');
- assert((await pick(Math.round(px*.96)))>30,'the whole sheet is finished');
+ assert(await part('after'),'the whole sheet is finished');
+ await page.clock.resume();
  // 回帰: ローラーが通り終わったら、合わせ中の版(3枚ぶんの大きなキャンバス)を手放す。
  assert.equal((await st()).prePlates,false,'preview plates are released after the roller passes');
  // 4. 早く刷ると、残り時間の一部が次の紙へ持ち越される。
