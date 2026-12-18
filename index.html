@@ -340,7 +340,20 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 #hint{display:flex;align-items:center;justify-content:center;gap:8px;height:24px;font-size:12.5px;font-weight:700;color:var(--paper)}
 #hint.tipText{color:#ffd98a}
 .paper{position:relative}
-.paper.aligned{box-shadow:0 6px 18px rgba(0,0,0,.45),0 0 0 3px #f5efde,0 0 20px rgba(245,239,222,.55)}
+.paper.aligned{box-shadow:0 6px 18px rgba(0,0,0,.45)}
+/* 版が揃う→刷り上がるを、同じ紙の「四隅→一周」の輪郭で知らせる。 */
+.paper.aligned::after,.paper.print-settled::after{content:'';position:absolute;pointer-events:none;z-index:1}
+.paper.aligned::after{inset:-3px;color:#f5efde;background:
+ linear-gradient(currentColor,currentColor) 0 0/11px 2px no-repeat,
+ linear-gradient(currentColor,currentColor) 0 0/2px 11px no-repeat,
+ linear-gradient(currentColor,currentColor) 100% 0/11px 2px no-repeat,
+ linear-gradient(currentColor,currentColor) 100% 0/2px 11px no-repeat,
+ linear-gradient(currentColor,currentColor) 0 100%/11px 2px no-repeat,
+ linear-gradient(currentColor,currentColor) 0 100%/2px 11px no-repeat,
+ linear-gradient(currentColor,currentColor) 100% 100%/11px 2px no-repeat,
+ linear-gradient(currentColor,currentColor) 100% 100%/2px 11px no-repeat}
+.paper.print-settled::after{inset:2px;border:1px solid #514438;border-radius:2px;box-shadow:0 0 0 .5px #f5efde}
+@media(prefers-reduced-motion:reduce){.paper.aligned::after,.paper.print-settled::after{animation:none;transition:none}}
 .lk{position:absolute;width:0;height:0;pointer-events:none}
 .lk::after{content:'';position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid currentColor;animation:lkPulse .5s ease-out forwards}
 @keyframes lkPulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.9);opacity:0}}
@@ -991,6 +1004,7 @@ function draw(){
     ctx.save();if(rl<1){ctx.beginPath();ctx.rect(0,0,px*rl,px);ctx.clip()}
     compose(ctx,px,plates,null,cur.va,false,(performance.now()-revealStarted)/1000,1);ctx.restore();
     var r=paper.querySelector('.roller');if(r){if(rl<1)r.style.left=(rl*100)+'%';else r.parentNode.removeChild(r)}
+    paper.classList.toggle('print-settled',rl>=1);
     if(rl>=1)prePlates=null; // ローラーが通り終わったら、合わせ中の版は手放す(大きなキャンバス3枚ぶんのメモリ)
     return;
   }
@@ -1152,7 +1166,7 @@ function drawWorkIndex(){
 }
 function newSheet(){
   if(revealing)$('toast').hidden=true;
-  revealing=false;$('gain').hidden=true;clearJudge();busy=true;var request=++sheetRequest;
+  revealing=false;paper.classList.remove('aligned','print-settled');$('gain').hidden=true;clearJudge();busy=true;var request=++sheetRequest;
 
   var c=cfg(prints);
   if(lastMode)c={tier:c.tier,mov:1,rot:0,scl:0,links:0,u:2.4,range:3,time:LAST_TIME}; // ラストチャンスは1色・回転なしの紙
