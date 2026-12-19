@@ -1435,20 +1435,19 @@ function gameOver(){
   show('over');openBook();stopMusic(); // 結果画面には音ボタンがないので、BGMはここで止める
   runTally(cmp);stackIn();
 }
-// 結果の集計: 内訳が1行ずつ出て、そのぶん得点が増えていく。タップで飛ばせる
+// 最終点数はすぐ表示する。内訳は1行ずつ出し、タップで飛ばせる
 var TALLY_NAMES=[['base','きほん'],['time','はやさ'],['combo','連続'],['sp','★特色'],['mile','記念'],['fever','フィーバー']];
 function runTally(cmp){
-  var run=++tallyRun,lines=TALLY_NAMES.filter(function(q){return tally[q[0]]>0}),el=$('oNum'),tl=$('oTally'),shown=0,i=0;
+  var run=++tallyRun,lines=TALLY_NAMES.filter(function(q){return tally[q[0]]>0}),el=$('oNum'),tl=$('oTally'),i=0;
   function finish(){if(run!==tallyRun)return;tallyRun++;el.textContent=score;tl.textContent='';$('oCompare').textContent=cmp;tallyDone=true}
-  tallyDone=false;tallySkip=finish;$('oCompare').textContent='';tl.textContent='';el.textContent=0;
+  tallyDone=false;tallySkip=finish;$('oCompare').textContent='';tl.textContent='';el.textContent=score;
   if(reducedMotion||!lines.length){finish();return}
   (function next(){
     if(run!==tallyRun)return;
     if(i>=lines.length){finish();sOk(6);var h=$('oNum');h.classList.remove('pop');void h.offsetWidth;h.classList.add('pop');return}
-    var q=lines[i],v=tally[q[0]],from=shown,t0=performance.now();shown+=v;
+    var q=lines[i],v=tally[q[0]];
     tl.textContent=q[1];var b=document.createElement('b');b.textContent='+'+v;tl.appendChild(b);tl.classList.remove('tick');void tl.offsetWidth;tl.classList.add('tick');
     beep(660*Math.pow(2,i*2/12),.07,'triangle',.06);
-    (function step(){if(run!==tallyRun)return;var k=Math.min(1,(performance.now()-t0)/(TALLY_STEP_MS*.7));el.textContent=Math.round(from+v*k);if(k<1)requestAnimationFrame(step)})();
     i++;setTimeout(next,TALLY_STEP_MS);
   })();
 }

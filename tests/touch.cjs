@@ -41,5 +41,6 @@ const {chromium}=require('playwright');
   console.log('PASS: mobile rapid right/left taps, unchanged zoom scale, cancelable touch defaults, circular touch drag, button activation.');
   await require('./short-screen.cjs')(b);
   await require('./paper-advance.cjs')(b);
+  await require('./result-score.cjs')(b);
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
