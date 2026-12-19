@@ -1570,7 +1570,8 @@ var sheetRequest=0,bookIndex=0,bookTarget=0,bookRequest=0,bookStarted=0,bookFram
 function bookVisible(){return $('over').classList.contains('on')}
 function fitBook(){
   var r=$('book').getBoundingClientRect(),s=Math.max(40,Math.floor(Math.min(r.width-18,r.height-58-22))),c=$('bookCanvas'),d=Math.min(2,window.devicePixelRatio||1);
-  var sheet=$('bookSheet'),page=$('bookPage'),best=$('bookBest'),short=window.matchMedia&&window.matchMedia('(width:320px) and (height:420px) and (orientation:portrait)').matches&&(r.width-s)/2>=90;
+  // 旧フッターの矢印42px×2・間隔8px×2・左右余白26pxで、題名の幅がなくなるときだけ広げる。
+  var sheet=$('bookSheet'),page=$('bookPage'),best=$('bookBest'),short=window.matchMedia&&window.matchMedia('(min-width:320px) and (max-width:391px) and (min-height:418px) and (orientation:portrait)').matches&&s<=126&&(r.width-s)/2>=90;
   sheet.classList.toggle('shortResult',short);
   if(short&&best.parentNode!==sheet)sheet.insertBefore(best,$('bookFoot'));
   else if(!short&&best.parentNode!==page)page.appendChild(best);
