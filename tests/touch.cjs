@@ -45,5 +45,6 @@ const {chromium}=require('playwright');
   await require('./result-score.cjs')(b);
   await require('./result-stack.cjs')(b);
   await require('./retry-art.cjs')(b);
+  await require('./short-result.cjs')(b);
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)});

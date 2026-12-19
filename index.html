@@ -437,6 +437,14 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 #bookFoot .meta{flex-wrap:wrap;gap:0 10px}
 #bookCount,#bookPts{flex:none;white-space:nowrap}
 #bookTags{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 極小画面だけ、絵の正方形とフッターの幅を分ける。 */
+#bookSheet.shortResult:not([hidden]){display:grid;width:100%!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto 58px}
+#bookSheet.shortResult #bookStage{grid-column:2;grid-row:1}
+#bookSheet.shortResult #bookBest{grid-column:3;grid-row:1;position:static;align-self:center;justify-self:center;white-space:nowrap;font-size:10.5px;letter-spacing:0;padding:4px 6px;border-radius:5px}
+#bookSheet.shortResult #bookFoot{grid-column:1/-1;grid-row:2;padding-inline:4px;gap:4px}
+#bookSheet.shortResult .pageArrow{width:44px;height:44px}
+#bookSheet.shortResult #bookName{font-size:14px}
+
 /* 加点の知らせ: 項目が多いときは画面の外へはみ出さず、項目の切れ目で折り返す */
 #toast{width:max-content;z-index:3}
 #toast span{white-space:normal;word-break:keep-all;text-align:center}
@@ -1543,7 +1551,11 @@ var sheetRequest=0,bookIndex=0,bookTarget=0,bookRequest=0,bookStarted=0,bookFram
 function bookVisible(){return $('over').classList.contains('on')}
 function fitBook(){
   var r=$('book').getBoundingClientRect(),s=Math.max(40,Math.floor(Math.min(r.width-18,r.height-58-22))),c=$('bookCanvas'),d=Math.min(2,window.devicePixelRatio||1);
-  $('bookSheet').style.width=s+'px';$('bookPage').style.width=$('bookPage').style.height=s+'px';c.width=c.height=Math.round(s*d);bookFrame=-1;
+  var sheet=$('bookSheet'),page=$('bookPage'),best=$('bookBest'),short=window.matchMedia&&window.matchMedia('(width:320px) and (height:420px) and (orientation:portrait)').matches&&(r.width-s)/2>=90;
+  sheet.classList.toggle('shortResult',short);
+  if(short&&best.parentNode!==sheet)sheet.insertBefore(best,$('bookFoot'));
+  else if(!short&&best.parentNode!==page)page.appendChild(best);
+  sheet.style.width=s+'px';page.style.width=page.style.height=s+'px';c.width=c.height=Math.round(s*d);bookFrame=-1;
 }
 function drawBook(ts){
   if(!works.length||!bookVisible()||!animationImages[works[bookIndex].mi])return;
