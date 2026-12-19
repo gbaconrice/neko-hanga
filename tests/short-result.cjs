@@ -11,7 +11,7 @@ module.exports=async function shortResult(browser,{html}={}){
   const epoch=Date.UTC(2026,0,1);
   await page.clock.install({time:epoch});await page.clock.pauseAt(epoch+1000);
   await page.goto('http://127.0.0.1:4173/?debug=1&top=74');
-  await page.addStyleTag({content:'#app{padding-bottom:46px}'});
+  const inset=await page.addStyleTag({content:'#app{padding-bottom:46px}'});
   const run=ms=>page.clock.runFor(ms);
   const wait=async(fn,label)=>{for(let i=0;i<90;i++){if(await fn())return;await run(25)}assert.fail(label)};
   const tap=async sel=>{
@@ -62,13 +62,30 @@ module.exports=async function shortResult(browser,{html}={}){
   assert.deepEqual([long.art.width,long.art.height],[s,s]);
   assert.equal(long.art.left+long.art.width/2,long.book.left+long.book.width/2);
   assert(long.bestParent==='bookSheet'&&long.best.left>=long.art.right&&long.best.bottom<=long.foot.top);
-  for(const [width,height] of [[320,421],[321,420],[390,600]]){
+  for(const [width,height,bottom,active] of [
+    [320,421,46,true],[321,420,46,true],[391,420,46,true],[391,420,12,true],
+    [392,420,46,false],[392,420,12,false],[390,600,46,false]
+  ]){
+   await inset.evaluate((e,b)=>{e.textContent='#app{padding-bottom:'+b+'px}'},bottom);
    await page.setViewportSize({width,height});
-   await wait(async()=>{const z=await geometry();return z.view[0]===width&&z.view[1]===height&&!z.active},'original result '+width+'×'+height);
-   const z=await geometry();
-   assert.equal(z.bestParent,'bookPage');assert.equal(z.sheet.width,z.art.width);
-   for(const arrow of [z.prev,z.next])assert.deepEqual([arrow.w,arrow.h],[42,42]);
+   await page.evaluate(()=>window.dispatchEvent(new Event('resize')));
+   await run(60);
+   const z=await geometry(),where=width+'×'+height+' bottom '+bottom;
+   assert.deepEqual(z.view,[width,height],where);
+   assert.equal(z.active,active,'short result scope: '+where);
+   if(!active){
+    assert.equal(z.bestParent,'bookPage');assert.equal(z.sheet.width,z.art.width);
+    for(const arrow of [z.prev,z.next])assert.deepEqual([arrow.w,arrow.h],[42,42]);
+    continue;
+   }
+   assert(z.labels.every(Boolean)&&z.prev.hit,where+' keeps the caption and input visible');
+   assert.equal(z.foot.height,58);
+   const size=Math.max(40,Math.floor(Math.min(z.book.width-18,z.book.height-80)));
+   assert.deepEqual([z.art.width,z.art.height],[size,size]);
+   assert.equal(z.art.left+z.art.width/2,z.book.left+z.book.width/2);
+   assert(z.bestParent==='bookSheet'&&z.best.left>=z.art.right&&z.best.bottom<=z.foot.top);
+   for(const arrow of [z.prev,z.next])assert.deepEqual([arrow.w,arrow.h],[44,44]);
   }
-  assert.deepEqual(errors,[]);console.log('PASS: short result caption, full best label, 44px page arrows, and original result at adjacent sizes.');
+  assert.deepEqual(errors,[]);console.log('PASS: short result caption, full best label, 44px page arrows, and unchanged larger results at the 392px and standard-height boundaries.');
  }finally{await page.close()}
 };
