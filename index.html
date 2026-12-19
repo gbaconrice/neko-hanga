@@ -1029,7 +1029,7 @@ function draw(){
     compose(ctx,px,plates,null,cur.va,false,(performance.now()-revealStarted)/1000,1);ctx.restore();
     var r=paper.querySelector('.roller');if(r){if(rl<1)r.style.left=(rl*100)+'%';else r.parentNode.removeChild(r)}
     paper.classList.toggle('print-settled',rl>=1);
-    if(rl>=1)prePlates=null; // ローラーが通り終わったら、合わせ中の版は手放す(大きなキャンバス3枚ぶんのメモリ)
+    if(rl>=1){prePlates=null;paperAdvanceDrawn=sheetRequest} // ローラーが通り終わったら、合わせ中の版は手放す(大きなキャンバス3枚ぶんのメモリ)
     return;
   }
   var t=tfs();t.focus=focus;compose(ctx,cv.width,plates,t,cur.va,true,0);
@@ -1190,6 +1190,7 @@ function drawWorkIndex(){
   return bag.pop();
 }
 function newSheet(){
+  clearPaperAdvance(true);
   if(revealing)$('toast').hidden=true;
   revealing=false;paper.classList.remove('aligned','print-settled');$('gain').hidden=true;clearJudge();busy=true;var request=++sheetRequest;
 
@@ -1264,7 +1265,7 @@ function scoreTo(n){
 function nextSheet(){
   busy=true;var gone=false,timer=null;
   function slide(){
-    if(gone)return;gone=true;skipReveal=null;clearTimeout(timer);
+    if(gone)return;gone=true;clearPaperAdvance(true);skipReveal=null;clearTimeout(timer);
     sSlide();anim('pout',340,function(){
       if(!running)return;
       newSheet();
@@ -1275,6 +1276,55 @@ function nextSheet(){
 }
 // 完成図は、少し見せたあとならタップで次へ送れる
 function trySkip(){if(running&&skipReveal&&performance.now()-revealStarted>=Math.max(SKIP_AFTER_MS,reducedMotion?0:rollMs)){stopMeows();skipReveal()}}
+// 紙だけの予約。刷るボタンの click はこれまで通り trySkip() へ直接送る。
+var PAPER_TAP_RESERVE_MS=240,PAPER_TAP_DRIFT=8,paperAdvanceRequest=0,paperAdvanceDrawn=0,pendingPaperAdvance=null,paperTapGesture=null;
+function clearPaperAdvance(leavingPaper){
+  var q=pendingPaperAdvance;pendingPaperAdvance=null;paperTapGesture=null;
+  if(q&&q.frame!==null)cancelAnimationFrame(q.frame);
+  if(leavingPaper){paperAdvanceRequest=0;paperAdvanceDrawn=0}
+}
+function canReservePaperAdvance(request){
+  return running&&revealing&&!document.hidden&&request>0&&request===paperAdvanceRequest&&request===sheetRequest;
+}
+// 絵本のタップと同じく、縦横とも8px未満の同じ指だけをタップとして扱う。
+function beginPaperTap(e){
+  var request=sheetRequest;
+  if(e.button!==0||e.isPrimary===false||paperTapGesture||pendingPaperAdvance||!canReservePaperAdvance(request)||
+     performance.now()-revealStarted<PAPER_TAP_RESERVE_MS)return;
+  paperTapGesture={request:request,id:e.pointerId,x:e.clientX,y:e.clientY};
+}
+function paperTapStayed(e,g){
+  return Math.abs(e.clientX-g.x)<PAPER_TAP_DRIFT&&Math.abs(e.clientY-g.y)<PAPER_TAP_DRIFT;
+}
+function cancelPaperTap(e){
+  if(paperTapGesture&&e.pointerId===paperTapGesture.id)paperTapGesture=null;
+}
+function movePaperTap(e){
+  if(paperTapGesture&&e.pointerId===paperTapGesture.id&&!paperTapStayed(e,paperTapGesture))cancelPaperTap(e);
+}
+function endPaperTap(e){
+  var g=paperTapGesture;
+  if(!g||e.pointerId!==g.id)return;
+  paperTapGesture=null;
+  if(!paperTapStayed(e,g)||pendingPaperAdvance||!canReservePaperAdvance(g.request))return;
+  var request=g.request,elapsed=performance.now()-revealStarted;
+  var due=Math.max(SKIP_AFTER_MS,reducedMotion?0:rollMs);
+  if(skipReveal&&paperAdvanceDrawn===request&&elapsed>=due){trySkip();return}
+  var q={request:request,sawComplete:paperAdvanceDrawn===request,frame:null};
+  pendingPaperAdvance=q;
+  function nextFrame(){
+    q.frame=null;
+    if(pendingPaperAdvance!==q)return;
+    if(!canReservePaperAdvance(q.request)){clearPaperAdvance(false);return}
+    // 同じ描画フレームでは紙を送らず、完成図を描いたあとのフレームまで待つ。
+    if(q.sawComplete&&skipReveal&&performance.now()-revealStarted>=due){
+      clearPaperAdvance(false);trySkip();return;
+    }
+    q.sawComplete=paperAdvanceDrawn===q.request;
+    q.frame=requestAnimationFrame(nextFrame);
+  }
+  q.frame=requestAnimationFrame(nextFrame);
+}
 function onPrint(){
   if(running&&busy&&skipReveal){trySkip();return}
   if(!running||busy||!artReady||tapHeld())return;au();
@@ -1306,7 +1356,7 @@ function onPrint(){
     hintOn=false;showHint(null);
     // ★特色はローラーが金色に光り、ゆっくり通る。フィーバー中は虹色
     rollMs=va.sp?Math.round(ROLL_MS*1.7):ROLL_MS;
-    revealing=true;revealStarted=performance.now();prePlates=plates;plates=makePlates(va,cv.width,false);
+    revealing=true;revealStarted=performance.now();paperAdvanceRequest=sheetRequest;paperAdvanceDrawn=0;prePlates=plates;plates=makePlates(va,cv.width,false);
     if(!reducedMotion){var rol=document.createElement('i');rol.className='roller'+(va.sp?' gold':fv?' rainbow':'');rol.style.setProperty('--ink-c',cur.cols[2]||'#2f615b');paper.appendChild(rol);sRoll()}
     if(va.sp)setTimeout(function(){if(!revealing||!cur||cur.va!==va)return;var f=document.createElement('i');f.className='flash';paper.appendChild(f);setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f)},650)},reducedMotion?0:rollMs);
     draw();
@@ -1370,7 +1420,7 @@ function flyScore(pts){
   setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);var e=$('sc');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')},860);
 }
 function gameOver(){
-  running=false;busy=false;clearJudge();sheetRequest++;sendScore(score);
+  clearPaperAdvance(true);running=false;busy=false;clearJudge();sheetRequest++;sendScore(score);
   $('oPrints').textContent=prints+'枚';$('oStreak').textContent=maxStreak+'回';$('oSp').textContent=spGot+'枚';$('oSpItem').hidden=!spGot;
   paper.classList.remove('aligned','hot1','hot2');
   $('oRank').textContent=rank(prints);
@@ -1492,14 +1542,14 @@ $('companionCancel').addEventListener('click',function(){if(companionDialog.open
 companionDialog.addEventListener('cancel',tapHold);
 function start(){
   if(!artReady){loadArt();return}
-  tallyRun++;clearStack();tally={base:0,time:0,combo:0,sp:0,mile:0,fever:0};comeback=0;
+  clearPaperAdvance(true);tallyRun++;clearStack();tally={base:0,time:0,combo:0,sp:0,mile:0,fever:0};comeback=0;
   bookRequest++;heroRequest++;hero=null;waitTouch=firstPlay;firstPlay=false;shownLives=LIVES;
   lastShownWork=-1;
   try{unlockSound()}catch(_){}prints=0;lives=LIVES;streak=0;score=0;maxStreak=0;spGot=0;helps=HELP_START;works=[];bag=[];told={};sent=false;sentScore=-1;carry=0;lastCarry=0;prePlates=null;paper.classList.remove('gone');lastMode=false;lastUsed=false;fever=0;feverGauge=0;bestTold=false;$('game').classList.remove('lastMode');$('lastBanner').hidden=true;running=true;busy=false;revealing=false;cur=null;
   show('game');hud();newSheet();startMusic();
 }
 function home(){
-  running=false;clearJudge();sheetRequest++;bookRequest++;tallyRun++;clearStack();stopMusic();show('title');
+  clearPaperAdvance(true);running=false;clearJudge();sheetRequest++;bookRequest++;tallyRun++;clearStack();stopMusic();show('title');
   if(!artReady)return;
   newHero();
 }
@@ -1543,8 +1593,14 @@ $('bRetry').addEventListener('click',function(){if(!tapHeld())start()});
 $('bHome').addEventListener('click',function(){if(!tapHeld())home()});
 $('bPrint').addEventListener('click',onPrint);
 $('bHelp').addEventListener('click',useHelp);
-paper.addEventListener('pointerdown',trySkip);
-document.addEventListener('visibilitychange',function(){if(document.hidden){stopMeows();stopMusic()}else if(running)startMusic()});
+paper.addEventListener('pointerdown',beginPaperTap);
+paper.addEventListener('pointermove',movePaperTap);
+paper.addEventListener('pointerup',endPaperTap);
+paper.addEventListener('pointercancel',cancelPaperTap);
+paper.addEventListener('pointerleave',cancelPaperTap);
+paper.addEventListener('lostpointercapture',cancelPaperTap);
+document.addEventListener('visibilitychange',function(){if(document.hidden){clearPaperAdvance(false);stopMeows();stopMusic()}else if(running)startMusic()});
+window.addEventListener('pagehide',function(){clearPaperAdvance(false)});
 $('mute').addEventListener('click',function(){
   if(!muted&&audioState==='blocked'){var retry=blockedVoice;unlockSound();meow(retry);if(running)startMusic();return}
   muted=!muted;this.setAttribute('aria-pressed',String(!muted));this.classList.toggle('off',muted);if(muted){stopMeows();stopMusic()}else{unlockSound();sTick();if(running)startMusic()}
