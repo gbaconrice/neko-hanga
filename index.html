@@ -1475,6 +1475,7 @@ function onPrint(){
   }
 }
 function onTimeout(){
+  readyChimeRun++;
   paper.classList.add('time-ended');
   comeback=!lastMode&&streak>=2?streak:0;
   lives=lastMode?0:lives-1;streak=0;carry=0;fever=0;feverGauge=0;hud();sNg();buzz();toast('時間切れ','ng');

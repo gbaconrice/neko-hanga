@@ -98,25 +98,35 @@ function make({mobile=false,web=true}={}){
  console.log('PASS: three embedded variants; Web Audio and iOS fallback; block/retry preserves icons; mute and pending-play races');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
-// Run the real ready chime and the actual draw transition, with just the canvas and clock stood in.
+// Run the game's ready chime, draw transition and timeout with a stub canvas and clock.
 function readyPhrase(){
  const clip=(from,to)=>{
   const a=html.indexOf(from),b=html.indexOf(to,a+from.length);
   assert(a>=0&&b>a,from);return html.slice(a,b);
  };
- let now=0,offset=1;const pending=[],events=[],no=()=>{};
+ let now=0,offset=1;const pending=[],events=[],outcomes=[],no=()=>{};
  const sandbox=vm.createContext({
   readyChimeRun:0,cur:{ax:[{p:0}],va:{}},matched:false,revealing:false,busy:false,
   lockState:[false,false,false],dials:[],focus:null,prePlates:null,
-  cv:{width:40},ctx:{save:no,restore:no},paper:{classList:{toggle:no},querySelector:()=>null},
+  cv:{width:40},ctx:{save:no,restore:no},paper:{classList:{toggle:no,add:no},querySelector:()=>null},
   plates:[],sheetRequest:1,paperAdvanceDrawn:0,
   performance:{now:()=>now},revealStarted:0,rollAt:()=>1,offs:()=>[offset],
   tfs:()=>({}),compose:no,lockFx:no,lockRings:no,buzz:no,renderHint:no,
   setTimeout(fn,ms){pending.push({at:now+ms,fn});},
-  beep(f,d,type,v){assert.deepEqual([d,type,v],[.11,'sine',.06]);events.push([now,f]);}
+  running:true,lastMode:false,lastUsed:false,lives:3,streak:0,reducedMotion:false,
+  hud:no,crumple:no,toast:no,canLast:()=>false,
+  nextSheet:()=>outcomes.push('next paper'),gameOver:()=>outcomes.push('result'),
+  beep(f,d,type,v,to){
+   assert.deepEqual([d,type,v,to],f===170?[.28,'sawtooth',.06,85]:[.11,'sine',.06,undefined]);
+   events.push([now,f]);
+  }
  });
- vm.runInContext(clip('function sReady(){','function sRare(){')+'\n'+clip('function draw(){','var lockState='),sandbox);
- return {events,draw(v){offset=v;sandbox.draw();},
+ vm.runInContext([
+  clip('function sReady(){','function sRare(){'),clip('function sNg(){','/* ================= ゲーム本体'),
+  clip('function draw(){','var lockState='),clip('function onTimeout(){','function sendScore(')
+ ].join('\n'),sandbox);
+ return {events,outcomes,draw(v){offset=v;sandbox.draw();},
+  timeout(last){sandbox.lastMode=sandbox.lastUsed=last;sandbox.lives=last?0:3;sandbox.onTimeout();return sandbox.lives;},
   print(){sandbox.busy=true;sandbox.revealing=true;sandbox.draw();},
   at(t){
    pending.sort((a,b)=>a.at-b.at);
@@ -137,4 +147,13 @@ for(const print of [false,true]){
  const s=readyPhrase();s.draw(0);s.at(35);if(print)s.print();s.at(180);
  assert.deepEqual(s.events,[[0,784],[55,988],[110,1175]],'holding alignment or immediately printing retains the ready phrase');
 }
-console.log('PASS: fast reversal drops pending ready notes, realigning plays a fresh phrase, and immediate printing keeps the original cue.');
+for(const last of [false,true])for(const ms of [40,90]){
+ const s=readyPhrase();s.draw(0);s.at(ms);
+ const started=ms===40?[[0,784]]:[[0,784],[55,988]];
+ assert.deepEqual(s.events,started,'the notes started before timeout are still played');
+ assert.equal(s.timeout(last),last?0:2);
+ s.at(600);
+ assert.deepEqual(s.events,[...started,[ms,170]],'only the pending ready notes stop at timeout');
+ assert.deepEqual(s.outcomes,[last?'result':'next paper']);
+}
+console.log('PASS: reversal and timeout drop pending ready notes; realigning and immediate printing play the intended cue.');
