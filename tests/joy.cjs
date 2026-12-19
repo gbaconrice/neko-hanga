@@ -134,7 +134,9 @@ async function main(){
  const d=await real.locator('.kn .dial').first().boundingBox(),cx=d.x+d.width/2,cy=d.y+d.height/2,r=d.width*.42;
  const at=a=>[cx+r*Math.cos(a*Math.PI/180),cy+r*Math.sin(a*Math.PI/180)];
  await real.mouse.move(...at(-90));await real.mouse.down();
- for(const a of [-75,-60,-45,-30,-15,0])await real.mouse.move(...at(a));
+ // The first move establishes the zero angle. End inside the third step,
+ // not at the 75-degree boundary where subpixel rounding can change the result.
+ for(const a of [-75,-60,-45,-30,-15,10])await real.mouse.move(...at(a));
  const dragged=await real.evaluate(()=>window.__pz.cur().v[0]);
  await real.mouse.up();
  assert.equal(dragged,3,'the drag itself turns three steps');
@@ -145,9 +147,15 @@ async function main(){
  // 触ると止まる。ゆっくり回して止めてから離すと、勢いは付かない。
  await real.evaluate(()=>{window.__pz.cur().v[0]=0});
  await real.mouse.move(...at(-90));await real.mouse.down();
- for(const a of [-75,-60,-45,-30])await real.mouse.move(...at(a));
- await real.waitForTimeout(150);await real.mouse.up();await real.waitForTimeout(400);
- assert.equal(await real.evaluate(()=>window.__pz.cur().v[0]),2,'no flick after a pause');
+ // Keep the paused drag away from the 45-degree boundary for two steps.
+ for(const a of [-75,-60,-45,-22])await real.mouse.move(...at(a));
+ await real.waitForTimeout(150);
+ const paused=await real.evaluate(()=>window.__pz.cur().v[0]);
+ assert.equal(paused,2,'the paused drag itself turns two steps');
+ await real.mouse.up();
+ assert.equal(await real.evaluate(()=>window.__pz.state().spinning),0,'release after a pause starts no inertia');
+ await real.waitForTimeout(400);
+ assert.equal(await real.evaluate(()=>window.__pz.cur().v[0]),paused,'no flick after a pause');
  await real.close();
 
  assert.deepEqual(errors,[]);
