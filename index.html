@@ -374,6 +374,12 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
  linear-gradient(currentColor,currentColor) 100% 100%/2px 11px no-repeat}
 .paper.print-settled::after{inset:2px;border:1px solid #514438;border-radius:2px;box-shadow:0 0 0 .5px #f5efde}
 @media(prefers-reduced-motion:reduce){.paper.aligned::after,.paper.print-settled::after{animation:none;transition:none}}
+/* 版が揃った間だけ、「刷る」の既存ボタンに細い内枠を出す。 */
+@supports selector(:has(*)){
+  #game.on>#stage:has(>#paper.aligned:not(.time-ended))~.row>#bPrint{position:relative}
+  #game.on>#stage:has(>#paper.aligned:not(.time-ended))~.row>#bPrint::after{content:'';position:absolute;inset:5px;border:1px solid #746351;border-radius:9px;pointer-events:none}
+}
+
 .lk{position:absolute;width:0;height:0;pointer-events:none}
 .lk::after{content:'';position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:3px solid currentColor;animation:lkPulse .5s ease-out forwards}
 @keyframes lkPulse{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.9);opacity:0}}
@@ -1263,7 +1269,7 @@ function drawWorkIndex(){
 function newSheet(){
   clearPaperAdvance(true);
   if(revealing)$('toast').hidden=true;
-  revealing=false;paper.classList.remove('aligned','print-settled');$('gain').hidden=true;clearJudge();busy=true;var request=++sheetRequest;
+  revealing=false;paper.classList.remove('aligned','print-settled','time-ended');$('gain').hidden=true;clearJudge();busy=true;var request=++sheetRequest;
 
   var c=cfg(prints);
   if(lastMode)c={tier:c.tier,mov:1,rot:0,scl:0,links:0,u:2.4,range:3,time:LAST_TIME}; // ラストチャンスは1色・回転なしの紙
@@ -1452,6 +1458,7 @@ function onPrint(){
   }
 }
 function onTimeout(){
+  paper.classList.add('time-ended');
   comeback=!lastMode&&streak>=2?streak:0;
   lives=lastMode?0:lives-1;streak=0;carry=0;fever=0;feverGauge=0;hud();sNg();buzz();toast('時間切れ','ng');
   crumple();if(!reducedMotion)paper.classList.add('gone');
