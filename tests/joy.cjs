@@ -78,7 +78,7 @@ async function main(){
  assert.equal(await page.locator('#combo.back').count(),0);
  await idle();
 
- // 結果: 刷った絵が1枚ずつ積み上がり、内訳が1行ずつ加算される。合計は得点と一致する。
+ // 結果: 最終点数はすぐ表示し、刷った絵は積み上がり、内訳は1行ずつ出る。
  await page.evaluate(()=>window.__pz.setLives(1));
  await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.map(x=>x+3)});await page.click('#bPrint');
  await page.waitForFunction(()=>!window.__pz.state().running);
@@ -87,7 +87,9 @@ async function main(){
  assert.equal(await page.locator('#stack i canvas').count(),5,'one card per finished print');
  assert.equal(await page.locator('#bookSheet').evaluate(e=>e.style.opacity),'0');
  assert.equal(await page.locator('#oTally').textContent(),'きほん+'+s.tally.base);
- await page.clock.runFor(330);assert.equal(Number(await page.locator('#oNum').textContent()),s.tally.base,'the score climbs line by line');
+ assert.equal(Number(await page.locator('#oNum').textContent()),total,'the final score is shown immediately');
+ await page.clock.runFor(330);
+ assert.equal(Number(await page.locator('#oNum').textContent()),total,'the total does not change while the rows play');
  await page.clock.runFor(100);assert.equal(await page.locator('#oTally').textContent(),'はやさ+'+s.tally.time);
  await page.clock.runFor(4000);
  s=await st();assert(s.tallyDone);assert.equal(Number(await page.locator('#oNum').textContent()),total);assert.equal(await page.locator('#oTally').textContent(),'');
@@ -97,7 +99,8 @@ async function main(){
  for(let i=0;i<2;i++){await align();await page.click('#bPrint');await idle()}
  await page.evaluate(()=>window.__pz.setLives(1));await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.map(x=>x+3)});await page.click('#bPrint');
  await page.waitForFunction(()=>!window.__pz.state().running);
- assert(!(await st()).tallyDone);await page.click('#oNum');
+ s=await st();assert(!s.tallyDone);assert.equal(Number(await page.locator('#oNum').textContent()),s.score);
+ await page.click('#oNum');
  s=await st();assert(s.tallyDone,'a tap skips the tally');assert.equal(Number(await page.locator('#oNum').textContent()),s.score);
  assert((await page.locator('#oCompare').textContent()).includes('前回より'));
  await page.click('#bRetry');await idle();assert.equal(await page.locator('#stack').count(),0);
@@ -149,6 +152,6 @@ async function main(){
 
  assert.deepEqual(errors,[]);
  await browser.close();
- console.log('PASS: next-rank goal and rank-up notice, three judgement grades with stamps, streak comeback (fast only), result tally (line by line, adds up, tap to skip), stack of finished prints, small screen fit, knob flick with inertia.');
+ console.log('PASS: next-rank goal and rank-up notice, three judgement grades with stamps, streak comeback (fast only), result tally (immediate total, line by line, adds up, tap to skip), stack of finished prints, small screen fit, knob flick with inertia.');
 }
 main().catch(e=>{console.error(e);process.exit(1)});
