@@ -206,5 +206,13 @@
     "catPixels": 36981,
     "front": false,
     "floor": false
+  },
+  {
+    "file": "shogi-itte",
+    "frames": 6,
+    "source": "shogi-itte/poses.webp",
+    "catPixels": 28929,
+    "front": true,
+    "floor": false
   }
 ]

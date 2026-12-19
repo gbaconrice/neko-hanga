@@ -2096,5 +2096,11 @@
     "file": "chartreux-stepping-stones",
     "breed": "シャルトリュー",
     "pose": "後ろ足で体を支えながら次の飛び石を踏み試す"
+  },
+  {
+    "n": "将棋盤の一手",
+    "file": "shogi-itte",
+    "breed": "ハチワレ",
+    "pose": "将棋の駒へ前脚を伸ばして引く"
   }
 ]
