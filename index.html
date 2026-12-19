@@ -294,7 +294,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 @keyframes printNotice{0%{opacity:0;transform:translate(-50%,8px)}15%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 @media(max-height:690px){#title{gap:8px}#hero{width:116px;height:116px}.how{font-size:12px}h1{font-size:26px}.knobs{padding:4px 0;gap:3px}.kn{gap:2px;padding:0 2px}.dial{width:min(var(--d),58px);height:min(var(--d),58px)}}
 /* 短い縦画面の後半2段。色札をつまみの横に移して紙を広く保つ。 */
-@media(min-width:320px) and (max-width:414px) and (max-height:480px) and (orientation:portrait){
+@media(min-width:320px) and (max-width:414px) and (min-height:470px) and (max-height:480px) and (orientation:portrait){
   #knobs.compact-tags{justify-items:start}
   #knobs.compact-tags .kn{position:relative}
   #knobs.compact-tags .tags{position:absolute;left:calc(100% + 1px);top:50%;transform:translateY(-50%);width:32px;height:auto;display:grid;grid-template-columns:repeat(2,15px);grid-auto-rows:16px;gap:2px;pointer-events:none}
@@ -989,7 +989,7 @@ var REVEAL_MS=2050,SKIP_AFTER_MS=600,LOW_TIME=5; // 完成図の表示時間 / �
 
 function fit(){
   var stage=$('stage'),game=$('game'),r=stage.getBoundingClientRect(),side=game.classList.contains('compact-side');
-  var compact=$('knobs').classList.contains('compact-tags')&&window.matchMedia&&window.matchMedia('(min-width:320px) and (max-width:414px) and (max-height:480px) and (orientation:portrait)').matches;
+  var compact=$('knobs').classList.contains('compact-tags')&&window.matchMedia&&window.matchMedia('(min-width:320px) and (max-width:414px) and (min-height:470px) and (max-height:480px) and (orientation:portrait)').matches;
   // In the side layout, subtract the old button row to test whether it would fit below the paper.
   var keepSide=compact&&r.height-(side?$('bPrint').offsetHeight:0)<126;
   if(keepSide!==side){game.classList.toggle('compact-side',keepSide);r=stage.getBoundingClientRect()}

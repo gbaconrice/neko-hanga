@@ -8,7 +8,8 @@ module.exports=async function shortScreens(browser,{body,reportOnly=false}={}){
  const measured=[];
  for(const [width,height,top,next] of [
   [320,480,24,6],[375,480,24,5],[390,480,24,6],[414,480,24,6],
-  [320,480,74,6],[390,480,74,6],[390,600,74,6],[390,844,98,6]
+  [320,480,74,6],[390,480,74,6],[320,470,74,6],[414,470,24,6],
+  [320,420,74,6],[320,469,74,6],[390,600,74,6],[390,844,98,6]
  ]){
   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:2,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   try{
@@ -61,9 +62,12 @@ module.exports=async function shortScreens(browser,{body,reportOnly=false}={}){
    await page.clock.runFor(350);
    const late=await geometry();
    assert.equal(late.dials.length,next);
+   const compact=height>=470&&height<=480;
    if(!reportOnly){
-    assert.equal(late.compact,height===480);
-    assert.equal(late.onSide,height===480&&top===74);
+    assert.equal(late.compact,compact);
+    assert.equal(late.onSide,compact&&top===74);
+   }
+   if(!reportOnly&&height>=470){
     assert(late.paper.w>=120&&late.paper.y>=late.stage.y&&late.paper.b<=late.stage.b,JSON.stringify({width,height,top,paper:late.paper,stage:late.stage}));
     assert.equal(late.paperDialMaxOverlap,0);
     assert.equal(late.marksDialMaxOverlap,0);
@@ -74,7 +78,7 @@ module.exports=async function shortScreens(browser,{body,reportOnly=false}={}){
     assert(late.print.w>=84&&late.help.w>=84);
     assert(late.dials.every(d=>d.w===(height<=690?58:72)&&d.h===d.w));
     assert(late.print.b<=height-46&&late.help.b<=height-46);
-    if(height===480)assert(!late.overlappedTags);
+    if(compact)assert(!late.overlappedTags);
     if(!late.onSide)assert(late.print.y>=Math.max(...late.dials.map(d=>d.b)));
    }
    const d=late.dials.at(-1),axis=next-1;
@@ -85,8 +89,8 @@ module.exports=async function shortScreens(browser,{body,reportOnly=false}={}){
    await page.touchscreen.tap(d.x+d.w/2-18,d.y+d.h/2);
    const back=(await vector())-v;
    if(!reportOnly){assert.equal(right,1);assert.equal(back,0);}
-   if(!reportOnly&&width===390&&height===480&&top===74){
-    for(const [w,h,enabled] of [[319,480,false],[320,480,true],[414,480,true],[415,480,false],[390,481,false],[390,480,true]]){
+   if(!reportOnly&&top===74&&(width===390&&height===480||width===320&&height===470)){
+    for(const [w,h,enabled] of [[319,480,false],[320,480,true],[414,480,true],[415,480,false],[width,469,false],[width,470,true],[width,481,false],[width,height,true]]){
      await page.setViewportSize({width:w,height:h});
      await page.waitForFunction(active=>{
       const tag=document.querySelector('#knobs .tags');
