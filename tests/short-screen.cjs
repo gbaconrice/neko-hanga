@@ -77,7 +77,18 @@ module.exports=async function shortScreens(browser,{body,reportOnly=false}={}){
     assert.equal(late.print.h,54);
     assert(late.print.w>=84&&late.help.w>=84);
     assert(late.dials.every(d=>d.w===(height<=690?58:72)&&d.h===d.w));
-    assert(late.print.b<=height-46&&late.help.b<=height-46);
+    const expectedBottom=height-46; // fixture: 34px safe area plus the app's 12px padding
+    if(!(late.print.b<=expectedBottom&&late.help.b<=expectedBottom)){
+     const onFailure=await page.evaluate(()=>{
+      const print=document.getElementById('bPrint'),help=document.getElementById('bHelp'),app=document.getElementById('app');
+      const button=e=>({active:e.matches(':active'),transform:getComputedStyle(e).transform,currentBottom:e.getBoundingClientRect().bottom});
+      return {viewport:[innerWidth,innerHeight],visualViewport:[visualViewport.width,visualViewport.height],
+       appBottom:app.getBoundingClientRect().bottom,appPaddingBottom:getComputedStyle(app).paddingBottom,
+       rowBottom:print.parentElement.getBoundingClientRect().bottom,print:button(print),help:button(help)};
+     });
+     assert.fail('Safe-area button bounds: '+JSON.stringify({case:[width,height],top,knobs:next,chromium:browser.version(),
+      expectedBottom,measured:{print:late.print,help:late.help,stage:late.stage,compact:late.compact,onSide:late.onSide},onFailure}));
+    }
     if(compact)assert(!late.overlappedTags);
     if(!late.onSide)assert(late.print.y>=Math.max(...late.dials.map(d=>d.b)));
    }
