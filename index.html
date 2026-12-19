@@ -1688,7 +1688,35 @@ $('app').addEventListener('pointerdown',unlockSound,{capture:true});
 $('bStart').addEventListener('click',function(){if(!tapHeld())enterWithCompanion()});
 $('bRetry').addEventListener('click',function(){if(!tapHeld())start(true)});
 $('bHome').addEventListener('click',function(){if(!tapHeld())home()});
-$('bPrint').addEventListener('click',onPrint);
+// 「刷る」を押した紙を覚え、押しっぱなしのまま次の紙へ渡ったクリックだけ受け流す。
+var printButton=$('bPrint'),printDown=new Map(),printUp=new Map(),PRINT_CLICK_MS=300;
+function printPointerStart(e){
+  if(!Number.isInteger(e.pointerId)||e.pointerId<0)return;
+  printDown.delete(e.pointerId);printUp.delete(e.pointerId);
+  if(e.button===0&&printButton.contains(e.target))printDown.set(e.pointerId,sheetRequest);
+}
+function printPointerEnd(e){
+  var id=e.pointerId,request=printDown.get(id);printDown.delete(id);
+  if(e.type!=='pointerup'){printUp.delete(id);return}
+  if(request===undefined||!printButton.contains(e.target))return;
+  var up={request:request,at:performance.now(),x:e.clientX,y:e.clientY};
+  printUp.set(id,up);
+  setTimeout(function(){if(printUp.get(id)===up)printUp.delete(id)},PRINT_CLICK_MS);
+}
+function clickPrint(e){
+  // キーや読み上げ操作など、ポインター列のないクリックはふつうに通す。
+  var id=e.pointerId,up=e.detail>0?printUp.get(id):null;
+  if(up){
+    printUp.delete(id);
+    if(up.request!==sheetRequest&&performance.now()-up.at<=PRINT_CLICK_MS&&
+       Math.abs(e.clientX-up.x)<=2&&Math.abs(e.clientY-up.y)<=2)return;
+  }
+  onPrint();
+}
+document.addEventListener('pointerdown',printPointerStart,true);
+document.addEventListener('pointerup',printPointerEnd,true);
+document.addEventListener('pointercancel',printPointerEnd,true);
+printButton.addEventListener('click',clickPrint);
 $('bHelp').addEventListener('click',useHelp);
 paper.addEventListener('pointerdown',beginPaperTap);
 paper.addEventListener('pointermove',movePaperTap);
@@ -1697,7 +1725,7 @@ paper.addEventListener('pointercancel',cancelPaperTap);
 paper.addEventListener('pointerleave',cancelPaperTap);
 paper.addEventListener('lostpointercapture',cancelPaperTap);
 document.addEventListener('visibilitychange',function(){if(document.hidden){clearPaperAdvance(false);stopMeows();stopMusic()}else if(running)startMusic()});
-window.addEventListener('pagehide',function(){clearPaperAdvance(false)});
+window.addEventListener('pagehide',function(){clearPaperAdvance(false);printDown.clear();printUp.clear()});
 $('mute').addEventListener('click',function(){
   if(!muted&&audioState==='blocked'){var retry=blockedVoice;unlockSound();meow(retry);if(running)startMusic();return}
   muted=!muted;this.setAttribute('aria-pressed',String(!muted));this.classList.toggle('off',muted);if(muted){stopMeows();stopMusic()}else{unlockSound();sTick();if(running)startMusic()}
