@@ -1229,7 +1229,8 @@ function bindKnob(cell,j){
   cell.addEventListener('pointercancel',up);
 }
 // 山の次の周の最初を、直前の紙と重ねない。周の中は引き続き全作品を一度ずつ使う。
-var lastShownWork=-1,openingWorks=[],retryAvoid=[],openedBag=false;
+var lastShownWork=-1;
+var openingWorks=[],retryAvoid=[],openedBag=false;
 function startOpening(retrying){
   retryAvoid=retrying?openingWorks.slice():[];openingWorks=[];openedBag=false;
 }
@@ -1605,9 +1606,9 @@ Object.keys(companionCoats).forEach(function(id){
 });
 $('companionCancel').addEventListener('click',function(){if(companionDialog.open&&!tapHeld()){tapHold();companionDialog.close()}});
 companionDialog.addEventListener('cancel',tapHold);
-function start(retrying){
+function start(){
   if(!artReady){loadArt();return}
-  startOpening(retrying);clearPaperAdvance(true);tallyRun++;clearStack();tally={base:0,time:0,combo:0,sp:0,mile:0,fever:0};comeback=0;
+  startOpening(arguments[0]===true);clearPaperAdvance(true);tallyRun++;clearStack();tally={base:0,time:0,combo:0,sp:0,mile:0,fever:0};comeback=0;
   bookRequest++;heroRequest++;hero=null;waitTouch=firstPlay;firstPlay=false;shownLives=LIVES;
   lastShownWork=-1;
   try{unlockSound()}catch(_){}prints=0;lives=LIVES;streak=0;score=0;maxStreak=0;spGot=0;helps=HELP_START;works=[];bag=[];told={};sent=false;sentScore=-1;carry=0;lastCarry=0;prePlates=null;paper.classList.remove('gone');lastMode=false;lastUsed=false;fever=0;feverGauge=0;bestTold=false;$('game').classList.remove('lastMode');$('lastBanner').hidden=true;running=true;busy=false;revealing=false;cur=null;
