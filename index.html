@@ -1359,7 +1359,7 @@ function nextSheet(){
 // 完成図は、少し見せたあとならタップで次へ送れる
 function trySkip(){if(running&&skipReveal&&performance.now()-revealStarted>=Math.max(SKIP_AFTER_MS,reducedMotion?0:rollMs)){stopMeows();skipReveal()}}
 // 紙だけの予約。刷るボタンの click はこれまで通り trySkip() へ直接送る。
-var PAPER_TAP_RESERVE_MS=240,PAPER_TAP_DRIFT=8,paperAdvanceRequest=0,paperAdvanceDrawn=0,pendingPaperAdvance=null,paperTapGesture=null;
+var PAPER_TAP_RESERVE_MS=240,PAPER_TAP_DRIFT=8,SPECIAL_RESERVED_HOLD_MS=120,paperAdvanceRequest=0,paperAdvanceDrawn=0,pendingPaperAdvance=null,paperTapGesture=null;
 function clearPaperAdvance(leavingPaper){
   var q=pendingPaperAdvance;pendingPaperAdvance=null;paperTapGesture=null;
   if(q&&q.frame!==null)cancelAnimationFrame(q.frame);
@@ -1368,10 +1368,14 @@ function clearPaperAdvance(leavingPaper){
 function canReservePaperAdvance(request){
   return running&&revealing&&!document.hidden&&request>0&&request===paperAdvanceRequest&&request===sheetRequest;
 }
+// 完成後の明示的なタップは、予約した特色の見せ時間を待たずに送れる。
+function canConfirmPaperAdvance(request){
+  return pendingPaperAdvance&&pendingPaperAdvance.holdComplete&&paperAdvanceDrawn===request&&skipReveal;
+}
 // 絵本のタップと同じく、縦横とも8px未満の同じ指だけをタップとして扱う。
 function beginPaperTap(e){
   var request=sheetRequest;
-  if(e.button!==0||e.isPrimary===false||paperTapGesture||pendingPaperAdvance||!canReservePaperAdvance(request)||
+  if(e.button!==0||e.isPrimary===false||paperTapGesture||(pendingPaperAdvance&&!canConfirmPaperAdvance(request))||!canReservePaperAdvance(request)||
      performance.now()-revealStarted<PAPER_TAP_RESERVE_MS)return;
   paperTapGesture={request:request,id:e.pointerId,x:e.clientX,y:e.clientY};
 }
@@ -1388,21 +1392,24 @@ function endPaperTap(e){
   var g=paperTapGesture;
   if(!g||e.pointerId!==g.id)return;
   paperTapGesture=null;
-  if(!paperTapStayed(e,g)||pendingPaperAdvance||!canReservePaperAdvance(g.request))return;
+  if(!paperTapStayed(e,g)||(pendingPaperAdvance&&!canConfirmPaperAdvance(g.request))||!canReservePaperAdvance(g.request))return;
   var request=g.request,elapsed=performance.now()-revealStarted;
   var due=Math.max(SKIP_AFTER_MS,reducedMotion?0:rollMs);
   if(skipReveal&&paperAdvanceDrawn===request&&elapsed>=due){trySkip();return}
-  var q={request:request,sawComplete:paperAdvanceDrawn===request,frame:null};
+  var complete=paperAdvanceDrawn===request;
+  var q={request:request,sawComplete:complete,holdComplete:!complete&&!reducedMotion&&!!cur.va.sp,completeAt:0,frame:null};
   pendingPaperAdvance=q;
   function nextFrame(){
     q.frame=null;
     if(pendingPaperAdvance!==q)return;
     if(!canReservePaperAdvance(q.request)){clearPaperAdvance(false);return}
     // 同じ描画フレームでは紙を送らず、完成図を描いたあとのフレームまで待つ。
-    if(q.sawComplete&&skipReveal&&performance.now()-revealStarted>=due){
+    var now=performance.now();
+    if(q.sawComplete&&skipReveal&&now-revealStarted>=due&&(!q.holdComplete||now-q.completeAt>=SPECIAL_RESERVED_HOLD_MS)){
       clearPaperAdvance(false);trySkip();return;
     }
-    q.sawComplete=paperAdvanceDrawn===q.request;
+    // フレーム数ではなく、最初の全幅描画からの実時間で測る。
+    if(!q.sawComplete&&paperAdvanceDrawn===q.request){q.sawComplete=true;q.completeAt=now}
     q.frame=requestAnimationFrame(nextFrame);
   }
   q.frame=requestAnimationFrame(nextFrame);
