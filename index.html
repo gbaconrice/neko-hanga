@@ -1230,11 +1230,25 @@ function bindKnob(cell,j){
 }
 // 山の次の周の最初を、直前の紙と重ねない。周の中は引き続き全作品を一度ずつ使う。
 var lastShownWork=-1;
+var openingWorks=[],retryAvoid=[],openedBag=false;
+function startOpening(retrying){
+  retryAvoid=retrying?openingWorks.slice():[];openingWorks=[];openedBag=false;
+}
+function rememberOpening(mi){if(openingWorks.length<8)openingWorks.push(mi)}
 function drawWorkIndex(){
   if(!bag.length){
+    if(openedBag)retryAvoid=[];
+    openedBag=true;
     bag=[];for(var i=0;i<W.length;i++)bag.push(i);shuffle(bag);
     var end=bag.length-1;
     if(end>0&&bag[end]===lastShownWork){var swap=rnd(end);bag[end]=bag[swap];bag[swap]=lastShownWork}
+  }
+  var next=bag.length-1;
+  // 再挑戦の冒頭だけ前回の絵を後ろへ。山の最後の絵は次の山との境界用に動かさない。
+  if(openingWorks.length<4&&retryAvoid.indexOf(bag[next])>=0){
+    for(var i=next-1;i>0;i--)if(retryAvoid.indexOf(bag[i])<0){
+      var old=bag[next];bag[next]=bag[i];bag[i]=old;break;
+    }
   }
   return bag.pop();
 }
@@ -1272,7 +1286,7 @@ function newSheet(){
   var ce=$('carry');ce.classList.remove('show');
   if(lastCarry>0){ce.textContent='+'+lastCarry.toFixed(1)+'秒';void ce.offsetWidth;ce.classList.add('show')}
   else ce.textContent=''; // 持ち越しがない紙では、前の表示を読み上げ領域に残さない
-  lowSec=0;$('tbar').parentNode.classList.remove('low');$('tbar').style.transform='scaleX(1)';busy=false;tapHold();draw();anim('pin',240);
+  lowSec=0;$('tbar').parentNode.classList.remove('low');$('tbar').style.transform='scaleX(1)';busy=false;tapHold();draw();anim('pin',240);rememberOpening(va.mi);
   }).catch(function(){if(!running||request!==sheetRequest)return;busy=false;toast('絵を読み込めませんでした','ng')});
 }
 // 加点は別の要素に出し、札は文字だけに詰める
@@ -1594,7 +1608,7 @@ $('companionCancel').addEventListener('click',function(){if(companionDialog.open
 companionDialog.addEventListener('cancel',tapHold);
 function start(){
   if(!artReady){loadArt();return}
-  clearPaperAdvance(true);tallyRun++;clearStack();tally={base:0,time:0,combo:0,sp:0,mile:0,fever:0};comeback=0;
+  startOpening(arguments[0]===true);clearPaperAdvance(true);tallyRun++;clearStack();tally={base:0,time:0,combo:0,sp:0,mile:0,fever:0};comeback=0;
   bookRequest++;heroRequest++;hero=null;waitTouch=firstPlay;firstPlay=false;shownLives=LIVES;
   lastShownWork=-1;
   try{unlockSound()}catch(_){}prints=0;lives=LIVES;streak=0;score=0;maxStreak=0;spGot=0;helps=HELP_START;works=[];bag=[];told={};sent=false;sentScore=-1;carry=0;lastCarry=0;prePlates=null;paper.classList.remove('gone');lastMode=false;lastUsed=false;fever=0;feverGauge=0;bestTold=false;$('game').classList.remove('lastMode');$('lastBanner').hidden=true;running=true;busy=false;revealing=false;cur=null;
@@ -1641,7 +1655,7 @@ $('knobs').addEventListener('touchstart',preventKnobZoom,{passive:false});
 $('knobs').addEventListener('touchend',preventKnobZoom,{passive:false});
 $('app').addEventListener('pointerdown',unlockSound,{capture:true});
 $('bStart').addEventListener('click',function(){if(!tapHeld())enterWithCompanion()});
-$('bRetry').addEventListener('click',function(){if(!tapHeld())start()});
+$('bRetry').addEventListener('click',function(){if(!tapHeld())start(true)});
 $('bHome').addEventListener('click',function(){if(!tapHeld())home()});
 $('bPrint').addEventListener('click',onPrint);
 $('bHelp').addEventListener('click',useHelp);
