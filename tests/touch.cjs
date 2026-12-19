@@ -2,7 +2,7 @@ const startWithCompanion=require('./choose-companion.cjs');
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const {chromium}=require('playwright');
 (async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--no-sandbox']});
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),args:['--no-sandbox','--mute-audio']});
  try{
   const p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -40,5 +40,6 @@ const {chromium}=require('playwright');
   assert.deepEqual(errors,[]);
   console.log('PASS: mobile rapid right/left taps, unchanged zoom scale, cancelable touch defaults, circular touch drag, button activation.');
   await require('./short-screen.cjs')(b);
+  await require('./paper-advance.cjs')(b);
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
