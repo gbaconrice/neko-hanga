@@ -523,6 +523,55 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 @keyframes nekoTitleEPress{0%{opacity:0;transform:translateY(-16%) scale(1.24)}38%{opacity:1;transform:translateY(0) scale(.91,.82)}63%{opacity:1;transform:translateY(0) scale(1.045,1.04)}100%{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-height:690px){#logo.e-ready{width:min(100%,222px)}}
 @media(prefers-reduced-motion:reduce){#logo.e-run .e-art>i{display:none;animation:none}#logo.e-run .e-art>img{opacity:1;animation:none}}
+/* 420pxの4〜6軸だけ。つまみを一段にし、紙の横は非操作の表示にする。 */
+@media (width:320px) and (height:420px) and (orientation:portrait){
+ #app{container:short420 / size}
+ @container short420 (min-height:292px){
+ #game.on:has(#knobs>.kn:nth-child(4)){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:44px 0 minmax(132px,1fr) auto 44px;column-gap:8px
+ }
+ #game.on:has(#knobs>.kn:nth-child(4))>.hud,
+ #game.on:has(#knobs>.kn:nth-child(4))>#knobArea,
+ #game.on:has(#knobs>.kn:nth-child(4))>.row{grid-column:1/-1}
+ #game.on:has(#knobs>.kn:nth-child(4))>.hud{grid-row:1;height:44px}
+ #game.on:has(#knobs>.kn:nth-child(4)) .hud .count{height:29px}
+ #game.on:has(#knobs>.kn:nth-child(4)) .hud .side,
+ #game.on:has(#knobs>.kn:nth-child(4)) .hud .sub2{gap:0}
+ #game.on:has(#knobs>.kn:nth-child(4)) .hud .paw{height:21px}
+ #game.on:has(#knobs>.kn:nth-child(4)) #sheetNo{line-height:13px}
+ #game.on:has(#knobs>.kn:nth-child(4)) #companionHud{width:28px;height:28px}
+ #game.on:has(#knobs>.kn:nth-child(4)) #combo{height:14px}
+ #game.on:has(#knobs>.kn:nth-child(4))>.barwrap{grid-column:2;grid-row:3;align-self:start}
+ #game.on:has(#knobs>.kn:nth-child(4)) .bar{height:6px;margin:2px 3px 0}
+ #game.on:has(#knobs>.kn:nth-child(4))>#stage{grid-column:1;grid-row:3;margin-bottom:6px;overflow-x:visible;overflow-y:clip}
+ #game.on:has(#knobs>.kn:nth-child(4))>#guideLine{grid-column:2;grid-row:3;align-self:start;min-width:0;padding:13px 3px 0}
+ #game.on:has(#knobs>.kn:nth-child(4)) #hint{height:auto;min-height:23px;font-size:11px;line-height:1.35;white-space:normal;overflow:visible}
+ #game.on:has(#knobs>.kn:nth-child(4))>#knobArea{grid-row:4}
+ #game.on:has(#knobs>.kn:nth-child(4)) #knobs{
+  padding:0;gap:2px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  grid-template-columns:none!important;justify-items:stretch;align-items:stretch
+ }
+ #game.on:has(#knobs>.kn:nth-child(4)) .kn{min-width:44px;min-height:44px;gap:1px;padding:0}
+ #game.on:has(#knobs>.kn:nth-child(4)) .dial{width:44px;height:44px;flex:none}
+ #game.on:has(#knobs>.kn:nth-child(4)) .tags{height:auto;min-height:13px;display:grid;grid-template-columns:repeat(3,12px);grid-auto-rows:13px;gap:1px;justify-content:center}
+ #game.on:has(#knobs>.kn:nth-child(4)) .tag{width:12px;height:13px}
+ #game.on:has(#knobs>.kn:nth-child(4)) .tag svg{width:10px;height:10px}
+ #game.on:has(#knobs>.kn:nth-child(4))>.row{grid-row:5}
+ #game.on:has(#knobs>.kn:nth-child(4))>.row>button{min-width:44px;height:44px}
+ #game.on:has(#knobs>.kn:nth-child(4)) #toast{
+  left:calc(150% + 8px);width:max-content;max-width:calc(100% - 14px);bottom:9px;padding:6px 8px
+ }
+ #game.on:has(#knobs>.kn:nth-child(4)) #toast span{overflow-wrap:anywhere}
+ #game.on:has(#knobs>.kn:nth-child(4)) #lastBanner{
+  left:calc(150% + 8px);top:54%;width:calc(100% - 10px);padding:5px;gap:2px;white-space:normal;text-align:center
+ }
+ #game.on:has(#knobs>.kn:nth-child(4)) #lastBanner b{font-size:15px;line-height:1.2}
+ #game.on:has(#knobs>.kn:nth-child(4)) #lastBanner span{font-size:11px;line-height:1.15}
+ #game.on:has(#knobs>.kn:nth-child(4)) #lastBanner.show{animation-name:short420LastPosition}
+ }
+ @keyframes short420LastPosition{from{opacity:0;transform:translate(-50%,-50%) scale(.94)}}
+}
 </style>
 </head>
 <body>
