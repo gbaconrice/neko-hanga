@@ -39,5 +39,6 @@ const {chromium}=require('playwright');
   assert.equal(await p.evaluate(()=>window.__pz.state().lives),2);
   assert.deepEqual(errors,[]);
   console.log('PASS: mobile rapid right/left taps, unchanged zoom scale, cancelable touch defaults, circular touch drag, button activation.');
+  await require('./short-screen.cjs')(b);
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
