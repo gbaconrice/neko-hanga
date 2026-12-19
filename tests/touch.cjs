@@ -40,6 +40,7 @@ const {chromium}=require('playwright');
   assert.deepEqual(errors,[]);
   console.log('PASS: mobile rapid right/left taps, unchanged zoom scale, cancelable touch defaults, circular touch drag, button activation.');
   await require('./short-screen.cjs')(b);
+  await require('./short-420.cjs')(b);
   await require('./paper-advance.cjs')(b);
   await require('./result-score.cjs')(b);
  }finally{await b.close()}
