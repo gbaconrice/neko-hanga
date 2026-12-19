@@ -1042,7 +1042,8 @@ function stopMusic(){
 }
 
 function sLock(n){var f=660*Math.pow(2,((n||1)-1)*3/12);beep(f,.05,'triangle',.07);setTimeout(function(){beep(f*1.5,.1,'sine',.06)},45)}
-function sReady(){[784,988,1175].forEach(function(f,i){setTimeout(function(){beep(f,.11,'sine',.06)},i*55)})}
+var readyChimeRun=0;
+function sReady(){var run=++readyChimeRun;[784,988,1175].forEach(function(f,i){setTimeout(function(){if(run===readyChimeRun)beep(f,.11,'sine',.06)},i*55)})}
 function sRare(){[660,880,1100,1320].forEach(function(f,i){setTimeout(function(){beep(f,.16,'triangle',.08)},i*80)})}
 function sHeal(){setTimeout(function(){beep(990,.25,'sine',.09,1480)},260)}
 function buzz(p){try{if(navigator.vibrate)navigator.vibrate(p||70)}catch(e){}}
@@ -1087,7 +1088,11 @@ function draw(){
     for(var j=0;j<dials.length;j++)if(cur.ax[j])dials[j].parentNode.classList.toggle('locked',lockState[cur.ax[j].p]);
   }
   paper.classList.toggle('aligned',aligned);
-  if(aligned!==matched)renderHint(aligned);
+  if(aligned!==matched){
+    // ずらしたら残りの揃い音だけを止める。揃ったまま刷るときは残す。
+    if(!aligned&&!revealing&&!busy)readyChimeRun++;
+    renderHint(aligned);
+  }
   if(aligned&&!matched&&!busy){buzz([8,25,8]);sReady();[0,1,2].forEach(function(p){if(mv[p])lockRings(p)})}matched=aligned;
   if(revealing){
     // ローラーが通った所から完成図に替わる。まだの所は、合わせた版のまま

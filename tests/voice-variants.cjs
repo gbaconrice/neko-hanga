@@ -97,3 +97,44 @@ function make({mobile=false,web=true}={}){
  i2.run('meow()');await settle();assert.deepEqual(i2.events.web,[files[0]],'HTML policy failures fall back to Web Audio where supported');
  console.log('PASS: three embedded variants; Web Audio and iOS fallback; block/retry preserves icons; mute and pending-play races');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Run the real ready chime and the actual draw transition, with just the canvas and clock stood in.
+function readyPhrase(){
+ const clip=(from,to)=>{
+  const a=html.indexOf(from),b=html.indexOf(to,a+from.length);
+  assert(a>=0&&b>a,from);return html.slice(a,b);
+ };
+ let now=0,offset=1;const pending=[],events=[],no=()=>{};
+ const sandbox=vm.createContext({
+  readyChimeRun:0,cur:{ax:[{p:0}],va:{}},matched:false,revealing:false,busy:false,
+  lockState:[false,false,false],dials:[],focus:null,prePlates:null,
+  cv:{width:40},ctx:{save:no,restore:no},paper:{classList:{toggle:no},querySelector:()=>null},
+  plates:[],sheetRequest:1,paperAdvanceDrawn:0,
+  performance:{now:()=>now},revealStarted:0,rollAt:()=>1,offs:()=>[offset],
+  tfs:()=>({}),compose:no,lockFx:no,lockRings:no,buzz:no,renderHint:no,
+  setTimeout(fn,ms){pending.push({at:now+ms,fn});},
+  beep(f,d,type,v){assert.deepEqual([d,type,v],[.11,'sine',.06]);events.push([now,f]);}
+ });
+ vm.runInContext(clip('function sReady(){','function sRare(){')+'\n'+clip('function draw(){','var lockState='),sandbox);
+ return {events,draw(v){offset=v;sandbox.draw();},
+  print(){sandbox.busy=true;sandbox.revealing=true;sandbox.draw();},
+  at(t){
+   pending.sort((a,b)=>a.at-b.at);
+   while(pending.length&&pending[0].at<=t){const job=pending.shift();now=job.at;job.fn();}
+   now=t;
+  }
+ };
+}
+{
+ const s=readyPhrase();s.draw(0);s.at(40);s.draw(1);s.at(180);
+ assert.deepEqual(s.events,[[0,784]],'a quick reversal cancels only the not-yet-started ready notes');
+}
+{
+ const s=readyPhrase();s.draw(0);s.at(40);s.draw(1);s.at(70);s.draw(0);s.at(190);
+ assert.deepEqual(s.events,[[0,784],[70,784],[125,988],[180,1175]],'realigning keeps only the new ready phrase');
+}
+for(const print of [false,true]){
+ const s=readyPhrase();s.draw(0);s.at(35);if(print)s.print();s.at(180);
+ assert.deepEqual(s.events,[[0,784],[55,988],[110,1175]],'holding alignment or immediately printing retains the ready phrase');
+}
+console.log('PASS: fast reversal drops pending ready notes, realigning plays a fresh phrase, and immediate printing keeps the original cue.');
