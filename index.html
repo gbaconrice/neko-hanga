@@ -185,6 +185,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 #fever i.on{background:#ffd98a}
 /* 連続の取り返し */
 #combo.back{background:transparent;color:#ffd98a;box-shadow:inset 0 0 0 1.5px #ffd98a}
+#combo.back.back-expired{visibility:hidden}
 /* 判定の判子: ごろごろ・うっとり・めろめろ */
 .judge{position:absolute;right:6%;top:6%;z-index:2;display:flex;align-items:center;justify-content:center;width:4.7em;height:4.7em;border-radius:50%;border:3px solid currentColor;font-style:normal;font-weight:900;font-size:clamp(9px,3.6vw,15px);letter-spacing:0;white-space:nowrap;background:rgba(245,239,222,.82);transform:rotate(-12deg);pointer-events:none;animation:judgeIn .32s cubic-bezier(.2,1.3,.4,1) both}
 .judge.g0{color:#2f615b}.judge.g1{color:#cf5f50}.judge.g2{color:#b07a12;box-shadow:0 0 14px rgba(255,214,110,.9)}
@@ -1142,6 +1143,7 @@ function hud(){
   var nx=null;RANKS.forEach(function(q){if(!nx&&q[0]>prints)nx=q});
   $('sheetNo').textContent=nx?(nx[1]==='人間国宝'?'国宝':nx[1])+'まで'+(nx[0]-prints)+'枚':rank(prints);
   var cb=$('combo'),cbText=streak>=1?streak+'連続中　次の得点 ×'+m.toFixed(1):comeback?'はやく刷れば'+(comeback+1)+'連続に戻る':'';cb.classList.toggle('back',streak<1&&comeback>0);
+  if(!comeback&&cb.classList.contains('back-expired'))cb.classList.remove('back-expired');
   // 表示・非表示は文言の変化と切り離して毎回合わせる(ミスのあと同じ文言に戻っても必ず出す)
   var cbWas=!cb.classList.contains('none'),cbShow=!!cbText;cb.classList.toggle('none',!cbShow);
   if(cbShow&&(cb.textContent!==cbText||!cbWas)){cb.textContent=cbText;cb.classList.remove('up');void cb.offsetWidth;cb.classList.add('up')}
@@ -1323,6 +1325,7 @@ function newSheet(){
   cur.dU=(1-GRADES[1][1])*tMax;cur.dM=(1-GRADES[2][1])*tMax;
   if(!lastMode&&c.tier>=GRADE_FIT_TIER){cur.dU=Math.min(tMax,Math.max(cur.dU,GRADE_FIT[0][0]*cur.best+GRADE_FIT[0][1]));cur.dM=Math.min(cur.dU,Math.max(cur.dM,GRADE_FIT[1][0]*cur.best+GRADE_FIT[1][1]))}
   var bar=$('tbar').parentNode;bar.style.setProperty('--gu',(1-cur.dU/tMax)*100+'%');bar.style.setProperty('--gm',(1-cur.dM/tMax)*100+'%');paper.classList.remove('gone');
+  $('combo').classList.remove('back-expired');
   if(lastMode){hintOn=true;showHint('刷れたら復活。時間は'+LAST_TIME+'秒です')}
   var ce=$('carry');ce.classList.remove('show');
   if(lastCarry>0){ce.textContent='+'+lastCarry.toFixed(1)+'秒';void ce.offsetWidth;ce.classList.add('show')}
@@ -1710,6 +1713,8 @@ function loop(ts){
   var dt=Math.min(.1,(ts-last)/1000||0);last=ts;
   if(running&&!busy&&cur&&!waitTouch){
     tLeft-=dt;$('tbar').style.transform='scaleX('+Math.max(0,tLeft/tMax)+')';
+    // 復帰の案内だけを、刷ったときの判定と同じ締切で消す。
+    if(comeback&&tLeft>0)$('combo').classList.toggle('back-expired',tMax-tLeft>cur.dU);
     if(tLeft<=0)onTimeout();
     else if(tLeft<=LOW_TIME){
       var sec=Math.ceil(tLeft);
