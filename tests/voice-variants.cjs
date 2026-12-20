@@ -111,7 +111,7 @@ function readyPhrase(){
   cv:{width:40},ctx:{save:no,restore:no},paper:{classList:{toggle:no,add:no},querySelector:()=>null},
   plates:[],sheetRequest:1,paperAdvanceDrawn:0,
   performance:{now:()=>now},revealStarted:0,rollAt:()=>1,offs:()=>[offset],
-  tfs:()=>({}),compose:no,lockFx:no,lockRings:no,buzz:no,renderHint:no,
+  tfs:()=>({}),compose:no,lockFx:no,lockRings:no,clearLockRings:no,buzz:no,renderHint:no,
   setTimeout(fn,ms){pending.push({at:now+ms,fn});},
   running:true,lastMode:false,lastUsed:false,lives:3,streak:0,reducedMotion:false,
   hud:no,crumple:no,toast:no,canLast:()=>false,
