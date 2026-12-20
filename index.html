@@ -429,7 +429,7 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 @keyframes pageInBack{from{opacity:0;transform:translateX(-26px)}}
 #bookFoot{display:flex;align-items:center;gap:8px;height:58px;padding:0 10px 2px 16px;border-top:1px dashed #d8cfb8}
 #bookFoot .cap{flex:1;min-width:0;text-align:center}
-#bookSheet:not(.shortResult) #bookFoot.fitTitle{gap:4px}
+#bookSheet:not(.shortResult) #bookFoot.fitTitle{gap:3px}
 #bookName{min-height:0;font-size:15px;font-weight:700;color:#2f4f4b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #bookCount{min-width:0;font-size:11px;font-weight:700;color:#9a8f77;letter-spacing:.08em}
 .pageArrow{flex:none;display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:0;border-radius:50%;background:#2f615b;color:var(--paper);box-shadow:0 3px 0 #1d423e;padding:0}
@@ -1584,14 +1584,14 @@ function fitBook(){
   else if(!short&&best.parentNode!==page)page.appendChild(best);
   sheet.style.width=s+'px';page.style.width=page.style.height=s+'px';c.width=c.height=Math.round(s*d);bookFrame=-1;
 }
-// 特色名が左右の間隔を4pxずつ詰めた場合だけ収まるなら、間隔を詰める。
+// 特色名が左右の間隔を5pxずつ詰めた場合だけ収まるなら、間隔を詰める。
 function fitBookTitle(){
   var title=$('bookName'),foot=$('bookFoot'),fit=false;
   if(bookVisible()&&!$('bookSheet').classList.contains('shortResult')&&title.textContent.indexOf('★ ')===0){
-    var width=title.getBoundingClientRect().width-(foot.classList.contains('fitTitle')?8:0);
+    var width=title.getBoundingClientRect().width-(foot.classList.contains('fitTitle')?10:0);
     var text=document.createRange();text.selectNodeContents(title);
     var need=text.getBoundingClientRect().width;
-    fit=need>width&&need<=width+8;
+    fit=need>width&&need<=width+10;
   }
   foot.classList.toggle('fitTitle',fit);
 }

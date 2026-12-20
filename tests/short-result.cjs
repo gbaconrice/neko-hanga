@@ -86,7 +86,7 @@ module.exports=async function shortResult(browser,{html}={}){
    assert(z.bestParent==='bookSheet'&&z.best.left>=z.art.right&&z.best.bottom<=z.foot.top);
    for(const arrow of [z.prev,z.next])assert.deepEqual([arrow.w,arrow.h],[44,44]);
   }
-  // In the ordinary book, recover at most 8px for a specialty title only when it fits.
+  // In the ordinary book, recover at most 10px for a specialty title only when it fits.
   await page.evaluate(async()=>{
    const p=window.__pz,mi=p.W.findIndex(w=>w.n==='うちわで涼む');
    if(mi<0)throw Error('Missing fixture artwork');
@@ -108,11 +108,24 @@ module.exports=async function shortResult(browser,{html}={}){
   await sizeTo(390,600+101-(await caption()).width);
   const wideTitle=await caption();
   assert.equal(wideTitle.width,101,'fixture uses the near-limit ordinary caption');
-  assert(wideTitle.natural>109&&!wideTitle.tight&&wideTitle.gap==='8px','a long title retains the default spacing');
+  assert(wideTitle.natural>111&&!wideTitle.tight&&wideTitle.gap==='8px','a long title retains the default spacing');
   await tap('#bookNext');await bookPage('3 / 3');
   const exact=await caption();
-  assert.deepEqual([exact.width,exact.natural,exact.gap,exact.tight],[109,109,'4px',true]);
+  assert.equal(await page.locator('#bookName').textContent(),'★ うちわで涼む');
+  assert.deepEqual([exact.width,exact.gap,exact.tight],[111,'3px',true]);
+  assert(wideTitle.width<exact.natural&&exact.natural<=exact.width,'full title fits with no clipping allowance');
   assert.deepEqual([exact.prev,exact.next,exact.height],[wideTitle.prev,wideTitle.next,wideTitle.height]);
+  // Exercise the strict fractional boundary without changing the production title or font.
+  const setSpacing=value=>page.locator('#bookName').evaluate((e,value)=>{
+   e.style.letterSpacing=value;window.dispatchEvent(new Event('resize'));
+  },value);
+  const length=(await page.locator('#bookName').textContent()).length;
+  await setSpacing((111+.25-exact.natural)/length+'px');
+  const over=await caption();
+  assert(over.natural>111&&over.natural<111.5,'fixture exceeds the budget by a fraction: '+over.natural);
+  assert.deepEqual([over.width,over.gap,over.tight],[101,'8px',false],'any overflow keeps the default gap');
+  await setSpacing('');
+  assert.deepEqual(await caption(),exact,'space returns only once the full original title fits');
   await tap('#bookPrev');await bookPage('2 / 3');
   assert.deepEqual(await caption(),wideTitle,'previous again restores default spacing and hitboxes');
   await tap('#bookNext');await bookPage('3 / 3');
