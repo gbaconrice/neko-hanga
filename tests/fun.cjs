@@ -25,17 +25,38 @@ async function main(){
 
  // 1. ローラー: 刷った直後は左から完成図に替わり、右はまだ合わせた版のまま。
  await align();
- const px=await page.locator('#cv').evaluate(c=>c.width);
- const pick=x=>page.locator('#cv').evaluate((c,x)=>{const d=c.getContext('2d').getImageData(x,Math.round(c.height*.03),1,1).data;return Math.abs(d[0]-245)+Math.abs(d[1]-239)+Math.abs(d[2]-222)},x);
+ // Use genuine ink/background contrast on the drawn artwork; a fixed corner can be nearly paper-coloured even after completion.
+ const points=await page.locator('#cv').evaluate(c=>{
+  const v=__pz.cur().va,px=c.width,dpr=Math.min(2,devicePixelRatio||1);
+  const preview=__pz.thumb(v,px/dpr,true).getContext('2d');
+  const finished=__pz.frame(v,px,0).getContext('2d');
+  const distance=(ctx,x,y)=>{
+   const d=ctx.getImageData(x,y,1,1).data;return Math.abs(d[0]-245)+Math.abs(d[1]-239)+Math.abs(d[2]-222);
+  };
+  return [.04,.96].map(nearSide=>{
+   const x=Math.round(px*nearSide);
+   return [.03,.13,.22,.35,.50,.65,.78,.87,.97].map(t=>{
+    const y=Math.round(px*t);return {x,y,before:distance(preview,x,y),after:distance(finished,x,y)};
+   }).filter(p=>p.before<12&&p.after>30).sort((p,q)=>q.after-p.after)[0]||null;
+  });
+ });
+ assert(points.every(Boolean),'both sides must have an artwork landmark contrasting with plain paper');
+ const sample=()=>page.locator('#cv').evaluate((c,points)=>{
+  const g=c.getContext('2d');
+  const pixels=points.map(({x,y})=>{const d=g.getImageData(x,y,1,1).data;return Math.abs(d[0]-245)+Math.abs(d[1]-239)+Math.abs(d[2]-222)});
+  return {roll:__pz.state().roll,roller:document.querySelectorAll('#paper .roller').length,left:pixels[0],right:pixels[1]};
+ },points);
  await page.click('#bPrint');
  assert.equal(await page.locator('#paper .roller').count(),1,'a roller crosses the paper');
  await page.clock.runFor(190);
- s=await st();assert(s.roll>0&&s.roll<1,'the roller is midway '+s.roll);
- assert((await pick(Math.round(px*.04)))>30,'the left side already shows the finished art');
- assert((await pick(Math.round(px*.96)))<12,'the right side is still the plain plate');
+ const middle=await sample();
+ assert(middle.roll>0&&middle.roll<1,'the roller is midway '+JSON.stringify(middle));
+ assert(middle.left>30,'the left side already shows the finished art '+JSON.stringify(middle));
+ assert(middle.right<12,'the right side is still the plain plate '+JSON.stringify(middle));
  await page.clock.runFor(400);
- assert.equal((await st()).roll,1);assert.equal(await page.locator('#paper .roller').count(),0,'the roller leaves');
- assert((await pick(Math.round(px*.96)))>30,'the whole sheet is finished');
+ const finished=await sample();
+ assert.equal(finished.roll,1);assert.equal(finished.roller,0,'the roller leaves');
+ assert(finished.right>30,'the whole sheet is finished '+JSON.stringify(finished));
  // 回帰: ローラーが通り終わったら、合わせ中の版(3枚ぶんの大きなキャンバス)を手放す。
  assert.equal((await st()).prePlates,false,'preview plates are released after the roller passes');
  // 4. 早く刷ると、残り時間の一部が次の紙へ持ち越される。
