@@ -155,6 +155,11 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
 .stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;touch-action:none}
 .paper{background:var(--paper);box-shadow:0 6px 18px rgba(0,0,0,.45);border-radius:2px}
 .paper canvas{display:block;width:100%;height:100%}
+/* 再挑戦の読み込み中は紙地だけを残し、前の絵とつまみを見せない。 */
+#game.retry-paper-loading #cv,#game.retry-paper-loading #knobArea{opacity:0}
+#game.retry-paper-loading #paper>:not(canvas),#game.retry-paper-loading #paper::before,
+#game.retry-paper-loading #paper::after,#game.retry-paper-loading #stage>.yare,
+#game.retry-paper-loading #toast,#game.retry-paper-loading #hint{visibility:hidden}
 .paper.pout{animation:pout .34s ease-in forwards}
 .paper.pin{animation:pin .24s ease-out}
 .paper.pshake{animation:pshake .3s}
@@ -1322,8 +1327,8 @@ function newSheet(){
   var ce=$('carry');ce.classList.remove('show');
   if(lastCarry>0){ce.textContent='+'+lastCarry.toFixed(1)+'秒';void ce.offsetWidth;ce.classList.add('show')}
   else ce.textContent=''; // 持ち越しがない紙では、前の表示を読み上げ領域に残さない
-  lowSec=0;$('tbar').parentNode.classList.remove('low');$('tbar').style.transform='scaleX(1)';busy=false;tapHold();draw();anim('pin',240);rememberOpening(va.mi);
-  }).catch(function(){if(!running||request!==sheetRequest)return;busy=false;toast('絵を読み込めませんでした','ng')});
+  lowSec=0;$('tbar').parentNode.classList.remove('low');$('tbar').style.transform='scaleX(1)';busy=false;tapHold();draw();anim('pin',240);$('game').classList.remove('retry-paper-loading');rememberOpening(va.mi);
+  }).catch(function(){if(!running||request!==sheetRequest)return;busy=false;$('game').classList.remove('retry-paper-loading');toast('絵を読み込めませんでした','ng')});
 }
 // 加点は別の要素に出し、札は文字だけに詰める
 function toast(msg,cls){
@@ -1679,6 +1684,7 @@ function start(){
   bookRequest++;heroRequest++;hero=null;waitTouch=firstPlay;firstPlay=false;shownLives=LIVES;
   lastShownWork=-1;
   try{unlockSound()}catch(_){}prints=0;lives=LIVES;streak=0;score=0;maxStreak=0;spGot=0;helps=HELP_START;works=[];bag=[];told={};sent=false;sentScore=-1;carry=0;lastCarry=0;prePlates=null;paper.classList.remove('gone');lastMode=false;lastUsed=false;fever=0;feverGauge=0;bestTold=false;$('game').classList.remove('lastMode');$('lastBanner').hidden=true;running=true;busy=false;revealing=false;cur=null;
+  $('game').classList.toggle('retry-paper-loading',arguments[0]===true);
   show('game');hud();newSheet();startMusic();
 }
 function home(){
