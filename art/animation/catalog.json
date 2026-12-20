@@ -1246,5 +1246,13 @@
     "catPixels": 28929,
     "front": true,
     "floor": false
+  },
+  {
+    "file": "uchiwa-suzumu",
+    "frames": 6,
+    "source": "uchiwa-suzumu/poses.webp",
+    "catPixels": 11090,
+    "front": false,
+    "floor": true
   }
 ]
