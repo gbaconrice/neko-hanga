@@ -222,5 +222,13 @@
     "catPixels": 11090,
     "front": false,
     "floor": true
+  },
+  {
+    "file": "bath-milk",
+    "frames": 6,
+    "source": "bath-milk/poses.webp",
+    "catPixels": 27595,
+    "front": false,
+    "floor": true
   }
 ]
