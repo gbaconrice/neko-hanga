@@ -31,10 +31,17 @@ module.exports=async function printWait(browser){
    const tap=async sel=>{const {x,y}=await point(sel);await page.touchscreen.tap(x,y)};
    const state=()=>page.evaluate(()=>{
     const e=document.getElementById('bPrint'),p=document.getElementById('paper'),r=e.getBoundingClientRect(),s=__pz.state(),g=getComputedStyle(e);
-    return {quiet:e.classList.contains('print-wait'),bg:g.backgroundColor,box:[r.x,r.y,r.width,r.height],label:e.textContent,disabled:e.disabled,
+    return {quiet:e.classList.contains('print-wait'),bg:g.backgroundColor,box:[r.x,r.y,r.width,r.height],active:e.matches(':active'),transform:g.transform,label:e.textContent,disabled:e.disabled,
      complete:p.classList.contains('print-settled'),sending:p.classList.contains('pout'),lives:s.lives,prints:s.prints,score:s.score,tLeft:s.tLeft,
      age:s.revealAge,busy:s.busy,guarded:s.guarded,rollMs:s.rollMs,voice:s.voiceIndex,side:document.getElementById('game').classList.contains('compact-side')};
    });
+   // The real touch may still paint the old :active depression when this frame is sampled.
+   // Check that exact transform separately, and compare the actual box without that known offset.
+   const layoutBox=(s,label)=>{
+    const dy=s.active?3:0;
+    assert.equal(s.transform,dy?'matrix(1, 0, 0, 1, 0, 3)':'none',label+' preserves the existing press depression');
+    return [s.box[0],s.box[1]-dy,s.box[2],s.box[3]];
+   };
    const age=async ms=>{const t=(await state()).age;assert(t>=0&&t<=ms);await run(Math.round(ms-t))};
    await wait(()=>window.__pz?.state().artReady&&!__pz.state().guarded,'art');
    await page.evaluate(()=>__pz.rareOff(true));
@@ -50,7 +57,7 @@ module.exports=async function printWait(browser){
    const waiting=await state();
    assert(waiting.quiet&&waiting.busy&&!waiting.sending);
    assert.notEqual(waiting.bg,before.bg);
-   assert.deepEqual([waiting.box,waiting.label,waiting.lives,waiting.disabled],[before.box,before.label,before.lives,false]);
+   assert.deepEqual([layoutBox(waiting,'waiting'),waiting.label,waiting.lives,waiting.disabled],[layoutBox(before,'initial'),before.label,before.lives,false]);
    assert.equal(waiting.prints,n);assert(waiting.score>before.score);
    assert.equal(waiting.rollMs,foil?714:420);
    await tap('#bPrint');
@@ -64,6 +71,7 @@ module.exports=async function printWait(browser){
    await age(due+34);
    const ready=await state();
    assert(!ready.quiet&&ready.complete&&!ready.sending);
+   assert.deepEqual(layoutBox(ready,'ready'),layoutBox(before,'initial'));
    assert.deepEqual([ready.bg,ready.tLeft,ready.score,ready.prints,ready.lives],[before.bg,waiting.tLeft,waiting.score,n,waiting.lives]);
    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
    assert((await state()).sending,'a touch crossing the threshold still sends on release');
