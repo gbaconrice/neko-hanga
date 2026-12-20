@@ -1289,6 +1289,7 @@ function drawWorkIndex(){
 }
 function newSheet(){
   clearPaperAdvance(true);
+  paper.querySelectorAll('.lk[data-lock-plate]').forEach(function(r){r.remove()}); // 紙が替わるときだけ前の揃い輪を片付ける
   if(revealing)$('toast').hidden=true;
   revealing=false;paper.classList.remove('aligned','print-settled','time-ended');$('gain').hidden=true;clearJudge();busy=true;var request=++sheetRequest;
 
