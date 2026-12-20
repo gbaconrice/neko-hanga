@@ -1685,6 +1685,7 @@ function start(){
   lastShownWork=-1;
   try{unlockSound()}catch(_){}prints=0;lives=LIVES;streak=0;score=0;maxStreak=0;spGot=0;helps=HELP_START;works=[];bag=[];told={};sent=false;sentScore=-1;carry=0;lastCarry=0;prePlates=null;paper.classList.remove('gone');lastMode=false;lastUsed=false;fever=0;feverGauge=0;bestTold=false;$('game').classList.remove('lastMode');$('lastBanner').hidden=true;running=true;busy=false;revealing=false;cur=null;
   $('game').classList.toggle('retry-paper-loading',arguments[0]===true);
+  if(arguments[0]===true)toast('',''); // 前回の札は新しい紙へ持ち越さない
   show('game');hud();newSheet();startMusic();
 }
 function home(){
