@@ -121,6 +121,9 @@ button{font-family:inherit;color:inherit}
 .big{appearance:none;-webkit-appearance:none;border:0;border-radius:14px;height:54px;flex:none;font-size:20px;font-weight:800;
   letter-spacing:.2em;color:#23262d;background:var(--ink);box-shadow:0 4px 0 #b9b09a}
 .big:active{transform:translateY(3px);box-shadow:0 1px 0 #b9b09a}
+/* 刷り上げ・紙送り中はボタンに元の位置と読みやすさを残す。 */
+#bPrint.print-wait{background:#c5bda8;box-shadow:0 4px 0 #918874}
+#bPrint.print-wait:active{box-shadow:0 1px 0 #918874}
 .sub{appearance:none;-webkit-appearance:none;border:2px solid #4a505d;border-radius:14px;height:46px;flex:none;font-size:15px;
   font-weight:700;background:transparent;color:var(--ink)}
 .sub:active{background:#333843}
@@ -1350,10 +1353,15 @@ function scoreTo(n){
     if(k>=1)clearInterval(scTimer);
   },30);
 }
+var printReviewCue=false;
+function setPrintReviewCue(wait){
+  if(wait!==printReviewCue){printReviewCue=wait;$('bPrint').classList.toggle('print-wait',wait)}
+}
 function nextSheet(){
   busy=true;var gone=false,timer=null;
   function slide(){
     if(gone)return;gone=true;clearPaperAdvance(true);skipReveal=null;clearTimeout(timer);
+    if(revealing)setPrintReviewCue(true);
     sSlide();anim('pout',340,function(){
       if(!running)return;
       newSheet();
@@ -1363,7 +1371,8 @@ function nextSheet(){
   else slide();
 }
 // 完成図は、少し見せたあとならタップで次へ送れる
-function trySkip(){if(running&&skipReveal&&performance.now()-revealStarted>=Math.max(SKIP_AFTER_MS,reducedMotion?0:rollMs)){stopMeows();skipReveal()}}
+function trySkip(){if(canSkipNow()){stopMeows();skipReveal()}}
+function canSkipNow(){return running&&skipReveal&&performance.now()-revealStarted>=Math.max(SKIP_AFTER_MS,reducedMotion?0:rollMs)}
 // 紙だけの予約。刷るボタンの click はこれまで通り trySkip() へ直接送る。
 var PAPER_TAP_RESERVE_MS=240,PAPER_TAP_DRIFT=8,SPECIAL_RESERVED_HOLD_MS=120,paperAdvanceRequest=0,paperAdvanceDrawn=0,pendingPaperAdvance=null,paperTapGesture=null;
 function clearPaperAdvance(leavingPaper){
@@ -1451,7 +1460,7 @@ function onPrint(){
     hintOn=false;showHint(null);
     // ★特色はローラーが金色に光り、ゆっくり通る。フィーバー中は虹色
     rollMs=va.sp?Math.round(ROLL_MS*1.7):ROLL_MS;
-    revealing=true;revealStarted=performance.now();paperAdvanceRequest=sheetRequest;paperAdvanceDrawn=0;prePlates=plates;plates=makePlates(va,cv.width,false);
+    revealing=true;revealStarted=performance.now();setPrintReviewCue(true);paperAdvanceRequest=sheetRequest;paperAdvanceDrawn=0;prePlates=plates;plates=makePlates(va,cv.width,false);
     if(!reducedMotion){var rol=document.createElement('i');rol.className='roller'+(va.sp?' gold':fv?' rainbow':'');rol.style.setProperty('--ink-c',cur.cols[2]||'#2f615b');paper.appendChild(rol);sRoll()}
     if(va.sp)setTimeout(function(){if(!revealing||!cur||cur.va!==va)return;var f=document.createElement('i');f.className='flash';paper.appendChild(f);setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f)},650)},reducedMotion?0:rollMs);
     draw();
@@ -1517,7 +1526,7 @@ function flyScore(pts){
   setTimeout(function(){if(f.parentNode)f.parentNode.removeChild(f);var e=$('sc');e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')},860);
 }
 function gameOver(){
-  clearPaperAdvance(true);running=false;busy=false;clearJudge();sheetRequest++;sendScore(score);
+  setPrintReviewCue(false);clearPaperAdvance(true);running=false;busy=false;clearJudge();sheetRequest++;sendScore(score);
   $('oPrints').textContent=prints+'枚';$('oStreak').textContent=maxStreak+'回';$('oSp').textContent=spGot+'枚';$('oSpItem').hidden=!spGot;
   paper.classList.remove('aligned','hot1','hot2');
   $('oRank').textContent=rank(prints);
@@ -1658,14 +1667,14 @@ $('companionCancel').addEventListener('click',function(){if(companionDialog.open
 companionDialog.addEventListener('cancel',tapHold);
 function start(){
   if(!artReady){loadArt();return}
-  startOpening(arguments[0]===true);clearPaperAdvance(true);tallyRun++;clearStack();tally={base:0,time:0,combo:0,sp:0,mile:0,fever:0};comeback=0;
+  setPrintReviewCue(false);startOpening(arguments[0]===true);clearPaperAdvance(true);tallyRun++;clearStack();tally={base:0,time:0,combo:0,sp:0,mile:0,fever:0};comeback=0;
   bookRequest++;heroRequest++;hero=null;waitTouch=firstPlay;firstPlay=false;shownLives=LIVES;
   lastShownWork=-1;
   try{unlockSound()}catch(_){}prints=0;lives=LIVES;streak=0;score=0;maxStreak=0;spGot=0;helps=HELP_START;works=[];bag=[];told={};sent=false;sentScore=-1;carry=0;lastCarry=0;prePlates=null;paper.classList.remove('gone');lastMode=false;lastUsed=false;fever=0;feverGauge=0;bestTold=false;$('game').classList.remove('lastMode');$('lastBanner').hidden=true;running=true;busy=false;revealing=false;cur=null;
   show('game');hud();newSheet();startMusic();
 }
 function home(){
-  clearPaperAdvance(true);running=false;clearJudge();sheetRequest++;bookRequest++;tallyRun++;clearStack();stopMusic();show('title');
+  setPrintReviewCue(false);clearPaperAdvance(true);running=false;clearJudge();sheetRequest++;bookRequest++;tallyRun++;clearStack();stopMusic();show('title');
   if(!artReady)return;
   newHero();
 }
@@ -1692,6 +1701,8 @@ function loop(ts){
       if(sec!==lowSec){lowSec=sec;$('tbar').parentNode.classList.add('low');beep(880,.05,'sine',.05)}
     }
   }
+  // 操作の判定はそのまま。既存の早送り解禁か、新しい紙の連打保護解除で元の色に戻す。
+  if(printReviewCue&&running&&(revealing?canSkipNow():!busy&&performance.now()>=guardUntil))setPrintReviewCue(false);
   if(bookVisible())drawBook(ts);
   if(hero&&!running&&!reducedMotion&&$('title').classList.contains('on')&&ts-lastCatFrame>=33){lastCatFrame=ts;drawHero()}
   if(running&&revealing&&!reducedMotion&&(ts-lastCatFrame>=33||performance.now()-revealStarted<Math.max(BLOOM_MS,rollMs)+40)){lastCatFrame=ts;draw()}
