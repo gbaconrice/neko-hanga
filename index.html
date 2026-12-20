@@ -1489,7 +1489,7 @@ function onPrint(){
     nextSheet();
   }else{
     // 惜しいときは、どれだけ惜しいかを言う
-    var off=offs(),total=0,most=0;off.forEach(function(o){total+=Math.abs(o);most=Math.max(most,Math.abs(o))});
+    var total=0,most=0;cur.v.forEach(function(v,j){var a=Math.abs(v-cur.sol[j]);total+=a;most=Math.max(most,a)}); // 連動で動く版でなく、つまみの目盛りを数える
     var missMsg=total===1?'あと1目盛り！':most<=1?'おしい！ あと少し':'まだずれています';
     comeback=!lastMode&&streak>=2?streak:0;
     lives=lastMode?0:lives-1;streak=0;carry=0;fever=0;feverGauge=0;hud();sNg();buzz();toast(missMsg,'ng');
