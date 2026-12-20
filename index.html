@@ -1321,10 +1321,11 @@ function newSheet(){
   lastCarry=lastMode?0:carry;cur.best=bestTime(cur);
   // 制限時間と判定の締め切り。軽い紙は従来どおり、重い紙は操作量に合わせて延ばす(ラストチャンスは従来の割合)
   cur.tMaxBase=lastMode?LAST_TIME:Math.max(sheetTime(c,prints),TIME_FIT(prints)*cur.best+TIME_PAD);
-  tMax=tLeft=cur.tMaxBase+(lastMode?0:carry);carry=0;$('combo').classList.remove('back-expired');
+  tMax=tLeft=cur.tMaxBase+(lastMode?0:carry);carry=0;
   cur.dU=(1-GRADES[1][1])*tMax;cur.dM=(1-GRADES[2][1])*tMax;
   if(!lastMode&&c.tier>=GRADE_FIT_TIER){cur.dU=Math.min(tMax,Math.max(cur.dU,GRADE_FIT[0][0]*cur.best+GRADE_FIT[0][1]));cur.dM=Math.min(cur.dU,Math.max(cur.dM,GRADE_FIT[1][0]*cur.best+GRADE_FIT[1][1]))}
   var bar=$('tbar').parentNode;bar.style.setProperty('--gu',(1-cur.dU/tMax)*100+'%');bar.style.setProperty('--gm',(1-cur.dM/tMax)*100+'%');paper.classList.remove('gone');
+  $('combo').classList.remove('back-expired');
   if(lastMode){hintOn=true;showHint('刷れたら復活。時間は'+LAST_TIME+'秒です')}
   var ce=$('carry');ce.classList.remove('show');
   if(lastCarry>0){ce.textContent='+'+lastCarry.toFixed(1)+'秒';void ce.offsetWidth;ce.classList.add('show')}
