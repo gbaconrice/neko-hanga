@@ -1262,5 +1262,13 @@
     "catPixels": 27595,
     "front": false,
     "floor": true
+  },
+  {
+    "file": "autumn-puddle",
+    "frames": 6,
+    "source": "autumn-puddle/poses.webp",
+    "catPixels": 27958,
+    "front": false,
+    "floor": true
   }
 ]
