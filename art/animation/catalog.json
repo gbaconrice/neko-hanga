@@ -1270,5 +1270,13 @@
     "catPixels": 27958,
     "front": false,
     "floor": true
+  },
+  {
+    "file": "hoshigaki-eaves",
+    "frames": 6,
+    "source": "hoshigaki-eaves/poses.webp",
+    "catPixels": 20020,
+    "front": false,
+    "floor": true
   }
 ]
