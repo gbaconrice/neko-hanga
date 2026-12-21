@@ -1278,5 +1278,13 @@
     "catPixels": 20020,
     "front": false,
     "floor": true
+  },
+  {
+    "file": "kagami-red-tray",
+    "frames": 6,
+    "source": "kagami-red-tray/poses.webp",
+    "catPixels": 13545,
+    "front": false,
+    "floor": true
   }
 ]
