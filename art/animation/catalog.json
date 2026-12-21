@@ -1286,5 +1286,13 @@
     "catPixels": 13545,
     "front": false,
     "floor": true
+  },
+  {
+    "file": "taiko-pon",
+    "frames": 6,
+    "source": "taiko-pon/poses.webp",
+    "catPixels": 29563,
+    "front": false,
+    "floor": true
   }
 ]
