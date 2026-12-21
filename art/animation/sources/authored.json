@@ -262,5 +262,13 @@
     "catPixels": 29563,
     "front": false,
     "floor": true
+  },
+  {
+    "file": "yutanpo-tonari",
+    "frames": 6,
+    "source": "yutanpo-tonari/poses.webp",
+    "catPixels": 31955,
+    "front": false,
+    "floor": true
   }
 ]
