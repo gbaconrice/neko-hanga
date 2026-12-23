@@ -608,6 +608,14 @@ h1{margin:6px 0 0;font-size:30px;letter-spacing:.08em}
  }
  @keyframes short420LastPosition{from{opacity:0;transform:translate(-50%,-50%) scale(.94)}}
 }
+/* 短い縦長画面だけ開始操作を下端から離す。見本絵のCanvas解像度は保つ。 */
+@supports (scale: .62){
+  @media (min-width:320px) and (max-width:360px) and (min-height:420px) and (max-height:440px) and (orientation:portrait){
+    #title{gap:3px;padding-bottom:30px}
+    #title #hero{scale:.6206896552;margin-top:-22px;margin-bottom:-22px}
+    #title .how li{margin:2px 0}
+  }
+}
 </style>
 </head>
 <body>
