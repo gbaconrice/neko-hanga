@@ -30,10 +30,10 @@ async function main(){
    const before=await hint(),b=await page.locator('.kn').first().boundingBox();
    await page.evaluate(()=>{const c=window.__pz.cur();c.v=c.sol.slice();c.v[0]--});
    const turn=right=>page.touchscreen.tap(b.x+b.width*(right ? .75 : .25),b.y+30);
-   await turn(true);assert.equal(await hint(),'「刷る」を押しましょう');
+   await turn(true);assert.equal(await hint(),'');
    await turn(false);assert.equal(await hint(),before,'keep the instruction after moving away');
    if(help)await page.click('#bHelp');else await turn(true);
-   assert.equal(await hint(),'「刷る」を押しましょう');
+   assert.equal(await hint(),'');
   };
   const noOld=t=>assert(!/注文|むだなし/.test(t),'orders and the neat bonus are gone: '+t);
 

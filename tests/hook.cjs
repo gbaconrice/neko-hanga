@@ -46,6 +46,7 @@ async function main(){
 
  // 刷った手ごたえ: 揺れと、得点が飛ぶ。
  await align();await page.click('#bPrint');
+ assert.equal((await st()).rollMs,420,'ordinary roller duration is 420ms');
  assert.equal(await page.locator('.fly').count(),1,'the points fly from the notice to the score');
  assert.equal(await page.locator('.stage.hit').count(),0);await page.clock.runFor(330);
  assert.equal(await page.locator('.stage.hit').count(),1,'the stage shakes when the ink lands');
@@ -78,12 +79,52 @@ async function main(){
  s=await st();assert.equal(s.spHide,1,'the special print is hidden while playing');
  assert.equal(await page.evaluate(()=>window.__pz.cur().va.sp),0);
  const inks=await page.evaluate(()=>window.__pz.cur().cols.join());
- await align();await page.click('#bPrint');
- assert.equal(await page.locator('.roller.gold').count(),1,'a golden roller');
- assert((await toast()).includes('★'));
- const last=await page.evaluate(()=>{const w=window.__pz.works();return w[w.length-1].sp});assert.equal(last,1,'the work is recorded as special');
- await page.clock.runFor(500);assert.equal((await st()).roll<1,true,'the golden roller is slower');
- await page.clock.runFor(300);assert.equal(await page.locator('#paper .flash').count(),1,'a golden flash when the print lands');
+ await align();
+ // Pause before the trusted click, not after some Playwright reads have consumed
+ // real time. The expected clock ages and each visual threshold stay exact.
+ const freezeAt=await page.evaluate(()=>Date.now()+1000);
+ await page.clock.pauseAt(freezeAt);
+ try{
+  const xy=await page.locator('#bPrint').evaluate(b=>{
+   const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+   if(!b.contains(document.elementFromPoint(x,y)))throw Error('print target not hit');
+   window.__testGoldenClick=null;
+   b.addEventListener('click',e=>{window.__testGoldenClick={trusted:e.isTrusted,time:performance.now()};},{capture:true,once:true});
+   return{x,y};
+  });
+  await page.mouse.click(xy.x,xy.y);
+  assert.equal(await page.locator('.roller.gold').count(),1,'a golden roller');
+  assert((await toast()).includes('★'));
+  const last=await page.evaluate(()=>{const w=window.__pz.works();return w[w.length-1].sp});assert.equal(last,1,'the work is recorded as special');
+  const inkSample=()=>page.evaluate(()=>{
+   const s=__pz.state(),c=document.getElementById('cv'),p=c.width,ctx=c.getContext('2d'),q=Math.round(p*.1);
+   const expected=__pz.frame(__pz.cur().va,p,s.revealAge/1000).getContext('2d');
+   const slice=(g,x)=>g.getImageData(x,0,q,p).data;
+   const left=slice(ctx,0),right=slice(ctx,p-q),wantL=slice(expected,0),wantR=slice(expected,p-q);
+   const eq=(a,b)=>a.every((v,i)=>v===b[i]);
+   if(s.revealAge===0)window.__testGoldenPre={left,right};
+   const pre=window.__testGoldenPre;
+   return {age:s.revealAge,clickAge:performance.now()-window.__testGoldenClick.time,clickTrusted:window.__testGoldenClick.trusted,
+    duration:s.rollMs,roll:s.roll,golden:document.querySelectorAll('.roller.gold').length,flash:document.querySelectorAll('#paper .flash').length,
+    leftMatchesFinish:eq(left,wantL),rightMatchesFinish:eq(right,wantR),rightMatchesOriginal:eq(right,pre.right),
+    leftDiffersFromOriginal:!eq(left,pre.left)};
+  });
+  const began=await inkSample();
+  assert.deepEqual([began.age,began.clickAge,began.clickTrusted,began.duration,began.golden,began.flash],[0,0,true,714,1,0]);
+  await page.clock.runFor(500);
+  const crossing=await inkSample();
+  assert.deepEqual([crossing.age,crossing.clickAge,crossing.duration,crossing.golden,crossing.flash],[500,500,714,1,0]);
+  assert(crossing.roll>0&&crossing.roll<1,'the golden roller is slower');
+  assert(crossing.leftMatchesFinish&&crossing.leftDiffersFromOriginal&&crossing.rightMatchesOriginal,'only the crossed half is finished');
+  await page.clock.runFor(214);
+  const complete=await inkSample();
+  assert.deepEqual([complete.age,complete.clickAge,complete.duration,complete.roll,complete.flash],[714,714,714,1,1]);
+  // Let the next drawing frame observe the exactly reached cutoff; verify pixels, not just the clock.
+  await page.clock.runFor(17);
+  const fullWidth=await inkSample();
+  assert(fullWidth.leftMatchesFinish&&fullWidth.rightMatchesFinish&&fullWidth.golden===0,'the actual full canvas finishes');
+  await page.clock.runFor(69);assert.equal(await page.locator('#paper .flash').count(),1,'a golden flash when the print lands');
+ }finally{await page.clock.resume()}
  await idle();
  assert(inks.length>0);
  assert.equal(await page.locator('#paper .flash').count(),0);

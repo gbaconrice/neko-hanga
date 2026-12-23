@@ -39,7 +39,7 @@ module.exports=async function printReady(browser,{html}={}){
   await almost();await tap(dial,15);
   const ready=await appearance();assert(ready.inner&&ready.aligned&&ready.corners,'one-step alignment adds only the print-ready inner frame');
   assert.deepEqual([ready.width,ready.inset,ready.animation,ready.box],['1px','5px','none',before.box]);
-  assert.equal(ready.hint,'「刷る」を押しましょう');
+  assert.equal(ready.hint,'');
   await page.locator('#bHelp').focus();await page.keyboard.press('Tab');
   const focus=await appearance();assert(focus.inner&&focus.focus&&focus.outline!=='none','keyboard outline is retained');
   await tap(dial,-15);assert(!(await appearance()).inner);
