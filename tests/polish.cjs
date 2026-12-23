@@ -90,7 +90,7 @@ async function main(){
  assert.equal(await page.locator('.kn.locked').count(),knobs.length);assert.equal(await page.locator('#paper.aligned').count(),1);
  assert((await page.locator('#paper .lk').count())>=4,'rings pulse on the registration marks');
  // 完成の瞬間: ローラーが左から通り、通った所から完成図に替わる。
- assert.equal(await page.locator('#hint').textContent(),'「刷る」を押しましょう');
+ assert.equal(await page.locator('#hint').textContent(),'');
  const selected=await page.evaluate(()=>window.__pz.cur().va);
  const rightStrip=()=>page.locator('#cv').evaluate(c=>{
   const width=Math.ceil(c.width/8),copy=document.createElement('canvas');copy.width=width;copy.height=c.height;

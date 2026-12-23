@@ -4,15 +4,122 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const {chromium}=require('playwright');
 const SDK='window.AgentSDK={user:{getMyUserInfo:()=>Promise.resolve({data:{name:"テスト刷り師"}})}};';
+// Capture first visibly prepared paper on the same browser clock as trusted clicks.
+async function installHelpTrace(page){
+ await page.addInitScript(()=>{
+  const log={ready:null,help:[]};
+  let firstPaper=null;
+  window.qaFirstHelpTrace=log;
+  document.addEventListener('DOMContentLoaded',()=>{
+   const paper=document.getElementById('paper');
+   new MutationObserver(()=>{
+    if(log.ready||!paper.classList.contains('pin'))return;
+    const s=window.__pz?.state();
+    if(s?.running&&!s.busy&&s.guarded){
+     firstPaper=window.__pz.cur();
+     log.ready={time:performance.now(),stock:s.helps,waiting:s.waitTouch,values:firstPaper.v.slice()};
+    }
+   }).observe(paper,{attributes:true,attributeFilter:['class']});
+  },{once:true});
+  document.addEventListener('click',e=>{
+   const btn=e.target.closest?.('#bHelp');if(!btn)return;
+   const s=window.__pz.state();
+   log.help.push({time:performance.now(),trusted:e.isTrusted,pointer:e.pointerType,
+    running:s.running,busy:s.busy,held:s.guarded,stock:s.helps,samePaper:firstPaper===window.__pz.cur(),
+    hit:btn.contains(document.elementFromPoint(e.clientX,e.clientY))});
+  },true);
+ });
+}
+async function firstPaperReady(page){
+ // Poll real decode from the host without advancing the paused browser clock.
+ for(let i=0;i<90;i++){
+  const r=await page.evaluate(()=>window.qaFirstHelpTrace.ready);if(r)return r;
+  await new Promise(r=>setTimeout(r,20));
+ }
+ throw Error('INVALID: no real first-sheet ready observation');
+}
+async function observeFirstHelp(page,ready,exactAge,label){
+ const result=await page.evaluate(()=>({input:window.qaFirstHelpTrace.help,stock:window.__pz.state().helps,
+  values:window.__pz.cur().v.slice()}));
+ assert.equal(result.input.length,1,'one real Help click '+label);
+ const t=result.input[0],age=t.time-ready.time;
+ assert(t.trusted&&t.pointer==='touch'&&t.hit&&t.samePaper&&t.running&&!t.busy,label+' trusted Help click on the ready paper');
+ assert.equal(ready.stock,1);assert.equal(t.stock,1);assert.equal(ready.waiting,true);
+ if(exactAge!==null)assert.equal(age,exactAge,'INVALID: actual Help age differs '+label);
+ else assert(age>=0&&age<400,'INVALID: alleged early Help click was not within the guard '+label);
+ const expected=exactAge===401?1:0;
+ assert.equal(t.held,!expected,label+' guard state at the click');
+ assert.equal(result.stock,1-expected,label+' Help inventory');
+ assert.equal(result.values.filter((v,i)=>v!==ready.values[i]).length,expected,label+' first paper differences');
+ console.log(label+' first Help observed: '+JSON.stringify({age,held:t.held,stock:result.stock}));
+}
+
 async function main(){
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),headless:true,args:['--no-sandbox']});
  const errors=[];
+ // Observe the pre-existing hold rule through fresh, independent, trusted touch sequences.
+ async function chooserBoundary(elapsed,helpAge=null){
+  const context=await browser.newContext({viewport:{width:320,height:568},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+  try{
+   const page=await context.newPage();
+   await page.route('https://cdn.gravity.place/**',r=>r.fulfill({contentType:'text/javascript',body:SDK}));
+   await page.addInitScript(()=>{
+    window.__qaGuardInputs=[];
+    document.addEventListener('click',e=>{
+     const target=e.target.closest('#bStart,#companionPick button[data-cat-id="white"]');if(!target)return;
+     __qaGuardInputs.push({id:target.id||'white',time:performance.now(),trusted:e.isTrusted,pointer:e.pointerType,held:__pz.state().guarded});
+    },true);
+   });
+   await installHelpTrace(page);
+   await page.clock.install();
+   await page.goto('http://127.0.0.1:4173/?debug=1&top=74');
+   await page.waitForFunction(()=>__pz?.state().artReady);
+   await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
+   const cdp=await context.newCDPSession(page);
+   async function actualTap(selector){
+    const xy=await page.locator(selector).evaluate(b=>{
+     const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+     if(!b.contains(document.elementFromPoint(x,y)))throw Error('guard fixture target not hit: '+b.id);
+     return{x,y,id:7};
+    });
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[xy]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   }
+   await actualTap('#bStart');
+   assert.equal(await page.locator('#companionPick[open]').count(),1);
+   await page.clock.runFor(elapsed);
+   await actualTap('#companionPick button[data-cat-id="white"]');
+   const x=await page.evaluate(()=>{
+    const taps=window.__qaGuardInputs;
+    return {elapsed:taps[1]?.time-taps[0]?.time,taps,open:document.getElementById('companionPick').open,running:__pz.state().running};
+   });
+   assert.deepEqual(x.taps.map(t=>[t.id,t.trusted,t.pointer]),[['bStart',true,'touch'],['white',true,'touch']]);
+   assert.equal(x.elapsed,elapsed,'INVALID: actual option-click age differs from the intended observation');
+   assert.equal(x.taps[1].held,elapsed===399);
+   assert.equal(x.open,elapsed===399);assert.equal(x.running,elapsed===401);
+   if(helpAge!==null){
+    assert.equal(elapsed,401);
+    const ready=await firstPaperReady(page);
+    const now=await page.evaluate(()=>performance.now());
+    assert.equal(now,ready.time,'still paused at first paper ready');
+    await page.clock.runFor(helpAge);
+    await actualTap('#bHelp');
+    await observeFirstHelp(page,ready,helpAge,'independent '+helpAge+'ms');
+   }
+  }finally{await context.close()}
+ }
+ await chooserBoundary(399);
+ await chooserBoundary(401);
+ await chooserBoundary(401,399);
+ await chooserBoundary(401,401);
+
  async function open(w,h){
   const context=await browser.newContext({viewport:{width:w,height:h},deviceScaleFactor:2,hasTouch:true,isMobile:true});
   const page=await context.newPage();
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://cdn.gravity.place/**',r=>r.fulfill({contentType:'text/javascript',body:SDK}));
   await page.addInitScript(()=>{window.__posts=[];window.addEventListener('message',e=>{if(e.data&&e.data.type==='gameOver')window.__posts.push(e.data.score)})});
+  await installHelpTrace(page);
   await page.clock.install();
   await page.goto('http://127.0.0.1:4173/?debug=1&top='+(h>=812?98:74));
   await page.waitForFunction(()=>window.__pz?.state().artReady);
@@ -48,17 +155,26 @@ async function main(){
   const good=async()=>{await idle();await run(450);await align();await print();await run(2800);await idle()};
 
   /* ---- 連打: はじめる ---- */
+  // Preserve the actual double title tap without counting browser locator waits
+  // against the 400ms game guard. Touch the choice at the stated simulated age.
+  await page.clock.pauseAt(await page.evaluate(()=>Date.now()+1000));
   let p=await low('#bStart');
   await tap(p[0],p[1]);await run(150);await tap(p[0],p[1]);
   const modal=page.locator('#companionPick[open]');
   assert.equal(await modal.count(),1,'rapid start taps show just one chooser'+tag);
   assert.equal((await st()).running,false,'the title tap cannot choose a cat'+tag);
   const choice='#companionPick button[data-cat-id="white"]';
-  await page.locator(choice).tap();
+  const early=await page.locator(choice).evaluate(e=>{
+   const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+   if(!e.contains(document.elementFromPoint(x,y)))throw Error('early real option is not hit');
+   return {x,y,held:__pz.state().guarded};
+  });
+  assert(early.held,'INVALID: early option sample is outside the existing protection'+tag);
+  await tap(early.x,early.y);
   assert.equal(await modal.count(),1,'an early tap on a real option is held back'+tag);
   assert.equal((await st()).running,false);
   await run(450);const cb=await box(choice),cx=cb.x+cb.width/2,cy=cb.y+cb.height/2;
-  await tap(cx,cy);await run(150);await tap(cx,cy);await run(100);await idle();
+  await tap(cx,cy);await run(150);await tap(cx,cy);await run(100);const ready=await firstPaperReady(page);
   assert.equal(await modal.count(),0);
   assert.equal(await page.locator('.paw svg[data-cat-id="white"]').count(),3);
   assert.equal(await page.locator('#companionHud').getAttribute('alt'),'相棒：白猫');
@@ -71,7 +187,8 @@ async function main(){
   assert.deepEqual(await page.evaluate(()=>window.__pz.cur().v),[0,0],'a stray tap right after the start does not turn a knob'+tag);
   // おたすけ側(左寄り)に当たっても使われない
   const hb=await box('#bHelp');await tap(hb.x+hb.width/2,hb.y+hb.height/2);
-  assert.equal((await st()).helps,1,'a stray tap right after the start does not spend the help'+tag);
+  await observeFirstHelp(page,ready,null,'early Help'+tag);
+  await page.clock.resume();
   // つまみは待たせない: 紙が出た直後でも回せる
   await run(450);await good();await idle();
   let v=await page.evaluate(()=>{const k=knob(0,0),v0=window.__pz.cur().v[0];pe(k.cell,'pointerdown',1,k.x,k.y);pe(k.cell,'pointerup',1,k.x,k.y);return [v0,window.__pz.cur().v[0],window.__pz.state().guarded]});

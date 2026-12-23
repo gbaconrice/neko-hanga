@@ -9,6 +9,19 @@ module.exports=async function shortResult(browser,{html}={}){
   await page.route('https://cdn.gravity.place/**',r=>r.abort());
   if(html)await page.route('http://127.0.0.1:4173/**',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html}));
   const epoch=Date.UTC(2026,0,1);
+  // Record trusted contact/release/click. A UA may draw :active briefly after touchend.
+  await page.addInitScript(()=>{
+   const wallNow=performance.now.bind(performance);
+   window.bookTouchEvidence=[];
+   for(const type of ['pointerdown','pointerup','touchend','click']){
+    document.addEventListener(type,e=>{
+     const t=e.target.closest?.('#bookPrev,#bookNext,#bookCount');if(!t)return;
+     const f=e.changedTouches?.[0]||e,x=f.clientX,y=f.clientY;
+     bookTouchEvidence.push({id:t.id,type,trusted:e.isTrusted,pointer:e.pointerType,pointerId:e.pointerId,
+      count:e.touches?.length,hit:t.contains(document.elementFromPoint(x,y)),at:wallNow()});
+    },{capture:true,passive:true});
+   }
+  });
   await page.clock.install({time:epoch});await page.clock.pauseAt(epoch+1000);
   await page.goto('http://127.0.0.1:4173/?debug=1&top=74');
   const inset=await page.addStyleTag({content:'#app{padding-bottom:46px}'});
@@ -126,9 +139,52 @@ module.exports=async function shortResult(browser,{html}={}){
   assert.deepEqual([over.width,over.gap,over.tight],[101,'8px',false],'any overflow keeps the default gap');
   await setSpacing('');
   assert.deepEqual(await caption(),exact,'space returns only once the full original title fits');
-  await tap('#bookPrev');await bookPage('2 / 3');
-  assert.deepEqual(await caption(),wideTitle,'previous again restores default spacing and hitboxes');
-  await tap('#bookNext');await bookPage('3 / 3');
+  const recordedTap=async id=>{
+   const skip=await page.evaluate(()=>bookTouchEvidence.length);
+   await tap('#'+id);
+   const events=await page.evaluate(n=>bookTouchEvidence.slice(n),skip);
+   assert.deepEqual(events.map(e=>e.type),['pointerdown','pointerup','touchend','click'],id+' one contact, release, and click');
+   assert(events.every(e=>e.id===id&&e.trusted&&e.hit),id+' trusted input hits its actual element');
+   assert.equal(events[2].count,0,'the finger has lifted');
+   assert.equal(events[0].pointerId,events[1].pointerId);
+   assert(events.filter(e=>e.type!=='touchend').every(e=>e.pointer==='touch'));
+   return events.at(-1).at;
+  };
+  const previousRest=()=>page.evaluate(()=>{
+   const by=id=>document.getElementById(id),title=by('bookName'),foot=by('bookFoot'),range=document.createRange();
+   range.selectNodeContents(title);
+   const arrow=id=>{
+    const e=by(id),r=e.getBoundingClientRect();
+    return {rect:r.toJSON(),active:e.matches(':active'),transform:getComputedStyle(e).transform,
+      hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+   };
+   const p=arrow('bookPrev'),n=arrow('bookNext');
+   return {page:by('bookCount').textContent,p,n,labels:['bookName','bookPts','bookCount','bookTags'].map(id=>by(id).textContent),caption:{width:title.getBoundingClientRect().width,
+    natural:range.getBoundingClientRect().width,height:title.offsetHeight,gap:getComputedStyle(foot).gap,
+    tight:foot.classList.contains('fitTitle'),prev:p.rect,next:n.rect}};
+  });
+  const previousClick=await recordedTap('bookPrev');await bookPage('2 / 3');
+  const observed=await previousRest();
+  assert.equal(observed.page,'2 / 3');assert(observed.p.hit&&observed.n.hit);
+  assert.equal(observed.n.active,false);
+  assert.equal(observed.n.transform,'none');
+  const pressed={...wideTitle.prev,y:wideTitle.prev.y+2,top:wideTitle.prev.top+2,bottom:wideTitle.prev.bottom+2};
+  assert.equal(observed.p.transform,observed.p.active?'matrix(1, 0, 0, 1, 0, 2)':'none');
+  assert.deepEqual(observed.caption,{...wideTitle,prev:observed.p.active?pressed:wideTitle.prev},'only the intentional pressed CSS may offset the live rect');
+  // Tap an actual neutral label, not an arrow, to observe this same page with neither
+  // arrow pressed. This is a different action, not a repeated click or a timing allowance.
+  await recordedTap('bookCount');
+  const rest=await previousRest();
+  assert.equal(rest.page,'2 / 3');assert.deepEqual(rest.labels,observed.labels);
+  assert(rest.p.hit&&rest.n.hit&&!rest.p.active&&!rest.n.active);
+  assert.deepEqual([rest.p.transform,rest.n.transform],['none','none']);
+  assert.deepEqual(rest.caption,wideTitle,'the neutral state restores the entire original caption and both hitboxes exactly');
+  // A real subsequent sequence turns exactly one page per tap without a wait for UA :active.
+  const nextClick=await recordedTap('bookNext');await bookPage('3 / 3');
+  const againClick=await recordedTap('bookPrev');await bookPage('2 / 3');
+  const finalClick=await recordedTap('bookNext');await bookPage('3 / 3');
+  assert(nextClick>=previousClick&&againClick>=nextClick&&finalClick>=againClick);
+  console.log('Book touch sequence ms (observation only): '+JSON.stringify([againClick-nextClick,finalClick-againClick]));
   await sizeTo(320,420);
   const tiny=await geometry(),tinyTitle=await caption();
   assert(tiny.active&&tiny.prev.hit&&!tinyTitle.tight&&tinyTitle.width>=tinyTitle.natural);

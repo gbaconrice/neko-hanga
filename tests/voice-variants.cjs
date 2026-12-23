@@ -44,21 +44,23 @@ function make({mobile=false,web=true}={}){
  const web=make();
  const voices=JSON.parse(web.run('JSON.stringify(CAT_VOICES)'));
  assert.equal(voices.length,3);
- assert(voices.every(x=>/^data:audio\/wav;base64,[A-Za-z0-9+/]+=*$/.test(x)));
+ assert(voices.every(x=>/^data:audio\/mpeg;base64,[A-Za-z0-9+/]+=*$/.test(x)));
  const files=voices.map(x=>Buffer.from(x.split(',')[1],'base64'));
  assert.deepEqual(files.map(bytes=>createHash('sha256').update(bytes).digest('hex')),[
-  '58ddfb05220eefd4b5747095b5b556d2ea0d4d859d7572a1ac38cf6a24656da2',
-  '10a37e9b8a8c5e6f3e879f6c25241a04fefc7101fcbe1cdad93e490c3464e683',
-  'b7d9e0ad266a73d9ba368b8de6ca061a14d9a33648220635764edb6e05f43af3',
- ],'the three original synth voices are embedded in the expected order');
+  '995d04d0a50de80217e1d755a7b8363d19f21e2340075688c5f64f4cf84fd046',
+  '2d8a23cf52405592f4b9f0741ce12170f6faceaec89e2d236078a155527aedd4',
+  '5855d18637ac5978573cb2612ee7749fb2de3b1d7f43e12864f2ecda8c04ee9d',
+ ],'the three recorded voices are embedded in the expected order');
  assert.equal(new Set(files.map(x=>x.length)).size,3);
  for(const bytes of files){
-  assert.equal(bytes.toString('ascii',0,4),'RIFF');
-  assert.equal(bytes.toString('ascii',8,12),'WAVE');
-  assert.equal(bytes.readUInt16LE(20),1,'PCM');
-  assert.equal(bytes.readUInt16LE(22),1,'mono');
-  assert.equal(bytes.readUInt32LE(24),44100);
-  assert.equal(bytes.readUInt16LE(34),16);
+  let start=0;
+  if(bytes.toString('ascii',0,3)==='ID3'){
+   const size=bytes.subarray(6,10);
+   assert.equal(size.length,4);
+   assert(size.every(x=>x<128),'valid ID3 size bytes');
+   start=10+size.reduce((sum,x)=>128*sum+x,0);
+  }
+  assert(start+4<=bytes.length&&bytes[start]===0xff&&(bytes[start+1]&0xe0)===0xe0,'MPEG frame after optional ID3 tag');
  }
  web.run('unlockSound()');await settle();
  assert(web.events.media[0].muted,'unlock warms the HTML element silently');

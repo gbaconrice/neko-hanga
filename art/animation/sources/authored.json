@@ -270,5 +270,13 @@
     "catPixels": 31955,
     "front": false,
     "floor": true
+  },
+  {
+    "file": "tsumetai-mizu",
+    "frames": 6,
+    "source": "tsumetai-mizu/poses.webp",
+    "catPixels": 22162,
+    "front": false,
+    "floor": true
   }
 ]
